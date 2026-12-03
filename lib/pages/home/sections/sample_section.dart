@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_routes.dart';
-import '../../../features/sample_result/sample_result_page.dart';
+import '../../../data/local_samples.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../widgets/app_button.dart';
@@ -20,8 +20,8 @@ class SampleSection extends StatelessWidget {
     // 순서는 샘플 결과 페이지의 소재 순서와 같다 (카드 → 해당 상세)
     (HomeAssets.paperTube, '종이관', '섬유 제조 · 원단 심'),
     (HomeAssets.zipper, '지퍼 자투리', '의류 봉제 공정'),
-    (HomeAssets.bottleCap, '플라스틱 병 뚜껑', '불량 공정'),
-    (HomeAssets.cushion, '포장 완충재', '가전 제품 포장'),
+    (HomeAssets.bottleCap, '플라스틱 병뚜껑', '사출 공정 불량품'),
+    (HomeAssets.cushion, '포장 완충재', '가전제품 포장'),
   ];
 
   @override
@@ -30,30 +30,14 @@ class SampleSection extends StatelessWidget {
     final columns = Responsive.value(context, desktop: 4, tablet: 2, mobile: 1);
 
     const heading = SectionHeading(
-      title: '소재별 결과를 먼저 확인해 보세요',
-      // 해외 실제 사례 안내 문구는 서비스 정책으로 제거 (docs/REQUIREMENTS.md)
-      sub: '기업 소재를 가정해 미리 만든 결과입니다.',
-    );
-    final button = AppButton(
-      label: '전체보기',
-      onPressed: () => AppHeader.goTo(context, AppRoutes.samples),
+      title: '샘플 결과부터 둘러보세요',
+      sub: '기업 소재를 가정해 미리 만든 결과예요',
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (isMobile) ...[
-          heading,
-          const SizedBox(height: 20),
-          button,
-        ] else
-          Row(
-            children: [
-              const Expanded(child: heading),
-              const SizedBox(width: 40),
-              button,
-            ],
-          ),
+        heading,
         SizedBox(height: isMobile ? 24 : 40),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -63,7 +47,10 @@ class SampleSection extends StatelessWidget {
                   images: _samples[i].$1,
                   name: _samples[i].$2,
                   source: _samples[i].$3,
-                  onTap: () => SampleResultPage.openSample(context, i),
+                  onTap: () => AppHeader.goTo(
+                    context,
+                    AppRoutes.samplePath(LocalSamples.all[i].id),
+                  ),
                 ),
             ];
             // 피그마: 카드 폭 312 고정(이미지 280 + 좌우 15 + 보더), 간격 20, 왼쪽 정렬
@@ -123,13 +110,13 @@ class _SampleCardState extends State<SampleCard> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.fromLTRB(15, 10, 15, 30),
+          padding: const EdgeInsets.fromLTRB(15, 15, 15, 20),
           decoration: BoxDecoration(
-            color: const Color(0x99FFFFFF),
+            color: AppColors.gray50,
             border: Border.all(
-              color: _hovered ? AppColors.gray900 : AppColors.gray300,
+              color: _hovered ? AppColors.gray900 : AppColors.gray50,
             ),
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(6),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -155,7 +142,12 @@ class _SampleCardState extends State<SampleCard> {
               Text(widget.name, style: AppTextStyles.title24),
               const SizedBox(height: 10),
               Text(widget.source, style: AppTextStyles.title16),
-              // Figma의 '해외 실제 사례 N건' 배지는 서비스 정책으로 제거
+              const SizedBox(height: 20),
+              AppButton(
+                label: '결과 보기',
+                expand: true,
+                onPressed: widget.onTap,
+              ),
             ],
           ),
         ),

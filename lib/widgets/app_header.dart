@@ -5,15 +5,16 @@ import '../features/auth/auth_state.dart';
 import '../pages/home/home_assets.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
-import 'app_button.dart';
 import 'design_width.dart';
 import 'login_dialog.dart';
+import 'logout_dialog.dart';
 import 'responsive.dart';
+import 'ui_kit.dart';
 
 /// Figma `header` 컴포넌트 (최종 1.1 main 775:1124) — 모든 페이지 공통
 ///
-/// 데스크톱: 높이 110 (상하 30 + 버튼 50), 좌우 60, 하단 보더 gray/400.
-///   [로고] 80 [샘플 둘러보기 · 이용 안내 · 자원랩 소개] ······ [Log in] 24 [내 소재 등록하기]
+/// 데스크톱: 높이 110, 좌우 60, 하단 보더 gray/400.
+///   [로고] 80 [샘플 체험하기 · 내 소재 탐색하기 · 이용 안내] ······ [Log in]
 /// 1200 미만: 메뉴를 로고 줄 아래 한 줄로 내린다 (모바일 Figma 없음, docs/FIGMA.md).
 class AppHeader extends StatelessWidget {
   const AppHeader({super.key});
@@ -29,30 +30,37 @@ class AppHeader extends StatelessWidget {
     final pad = Responsive.pagePadding(context);
 
     final logo = _Logo(onTap: () => goHome(context));
-    // 로그인 전: [Log in] / 로그인 후: [내 탐색기록] (Figma C1-1 · C2_b-1)
+    // 로그인 전: [Log in] / 로그인 후: [내 탐색기록] [로그아웃] (Figma v4 D2 · D3)
+    final mobile = size == ScreenSize.mobile;
     final actions = ListenableBuilder(
       listenable: AuthState.instance,
-      builder: (context, _) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AuthState.instance.isSignedIn
-              ? AppButton(
-                  label: size == ScreenSize.mobile ? '기록' : '내 탐색기록',
-                  variant: AppButtonVariant.outline,
+      builder: (context, _) => AuthState.instance.isSignedIn
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PillButton(
+                  label: mobile ? '기록' : '내 탐색기록',
+                  height: 46,
+                  fontSize: 16,
                   onPressed: () => goTo(context, AppRoutes.history),
-                )
-              : AppButton(
-                  label: 'Log in',
-                  variant: AppButtonVariant.outline,
-                  onPressed: () => showLoginDialog(context),
                 ),
-          SizedBox(width: size == ScreenSize.mobile ? 8 : 24),
-          AppButton(
-            label: size == ScreenSize.mobile ? '소재 등록' : '내 소재 등록하기',
-            onPressed: () => goTo(context, AppRoutes.register),
-          ),
-        ],
-      ),
+                SizedBox(width: mobile ? 8 : 16),
+                PillButton(
+                  label: '로그아웃',
+                  height: 46,
+                  fontSize: 16,
+                  variant: PillVariant.outline,
+                  onPressed: () => showLogoutDialog(context),
+                ),
+              ],
+            )
+          : PillButton(
+              label: 'Log in',
+              height: 46,
+              fontSize: 16,
+              variant: PillVariant.outline,
+              onPressed: () => showLoginDialog(context),
+            ),
     );
     final nav = _NavLinks(compact: !isDesktop);
 
@@ -65,7 +73,7 @@ class AppHeader extends StatelessWidget {
       child: DesignWidth(
         child: isDesktop
             ? Padding(
-                padding: EdgeInsets.symmetric(horizontal: pad, vertical: 30),
+                padding: EdgeInsets.symmetric(horizontal: pad, vertical: 32),
                 child: Row(
                   children: [
                     logo,
@@ -180,13 +188,16 @@ class _NavLinks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(String, String)>[
-      ('샘플 둘러보기', AppRoutes.samples),
+      ('샘플 체험하기', AppRoutes.samples),
+      ('내 소재 탐색하기', AppRoutes.register),
       ('이용 안내', AppRoutes.guide),
-      ('자원랩 소개', AppRoutes.about),
     ];
     // 메뉴 화면에 있으면 그 메뉴만 진하게(gray/800), 나머지는 gray/300 (Figma A3·A4)
     final current = ModalRoute.of(context)?.settings.name;
-    final onMenuPage = items.any((e) => e.$2 == current);
+    bool matches(String route) =>
+        current == route ||
+        (route == AppRoutes.samples && (current?.startsWith('/samples/') ?? false));
+    final onMenuPage = items.any((e) => matches(e.$2));
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -196,7 +207,7 @@ class _NavLinks extends StatelessWidget {
             label: items[i].$1,
             onTap: () => AppHeader.goTo(context, items[i].$2),
             compact: compact,
-            dimmed: onMenuPage && items[i].$2 != current,
+            dimmed: onMenuPage && !matches(items[i].$2),
           ),
         ],
       ],

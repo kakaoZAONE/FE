@@ -50,3 +50,6 @@ docs/internal/
 .vercel
 .env
 .env.*
+
+# Flutter widget preview (자동 생성)
+.widget_preview/

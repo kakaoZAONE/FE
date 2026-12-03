@@ -1,57 +1,124 @@
 import 'package:flutter/foundation.dart';
 
-/// 로그인 상태 (Mock)
+import '../../core/api/api_client.dart';
+import '../../data/models.dart';
+import '../../data/zaone_api.dart';
+
+/// 회원가입 실패 — 어느 칸의 문제인지 함께 알려준다 (Figma D2-2 ① ~ ④)
+enum SignupField { company, email, password, passwordConfirm, general }
+
+class SignupError {
+  const SignupError(this.field, this.message);
+
+  final SignupField field;
+  final String message;
+}
+
+/// 로그인 상태
 ///
-/// 백엔드 인증 API가 확정되기 전까지 화면 흐름만 확인하기 위한 메모리 상태다.
-/// 새로고침하면 로그아웃된다. 실제 연동 시 이 클래스의 [signIn] · [signUp]만 바꾼다.
-/// (docs/API.md '인증' 참고)
+/// 백엔드는 세션 쿠키로 로그인을 유지한다. 앱을 열 때 [restore]로
+/// `/auth/me`를 불러 로그인 여부를 확인한다.
 class AuthState extends ChangeNotifier {
   AuthState._();
 
   static final instance = AuthState._();
 
-  String? _email;
-  String? _name;
+  AuthUser? _user;
 
-  bool get isSignedIn => _email != null;
-  String? get email => _email;
-  String? get name => _name;
+  bool get isSignedIn => _user != null;
+  AuthUser? get user => _user;
+  String? get email => _user?.email;
+  String? get name => _user?.companyName;
 
   static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-  static bool isValidEmail(String value) => _emailPattern.hasMatch(value.trim());
+  static bool isValidEmail(String value) =>
+      _emailPattern.hasMatch(value.trim());
 
-  /// 비밀번호 규칙: 8자 이상, 숫자 포함 (Figma 회원가입 안내 '8자 이상 숫자 입력')
+  /// 비밀번호 규칙: 영문 · 숫자 포함 8자 이상 (백엔드 8~64자)
   static bool isValidPassword(String value) =>
-      value.length >= 8 && RegExp(r'\d').hasMatch(value);
+      value.length >= 8 &&
+      value.length <= 64 &&
+      RegExp(r'[A-Za-z]').hasMatch(value) &&
+      RegExp(r'\d').hasMatch(value);
 
-  /// 성공하면 null, 실패하면 오류 문구
-  Future<String?> signIn({required String email, required String password}) async {
-    if (!isValidEmail(email)) return '올바른 이메일 주소를 입력해주세요.';
-    if (password.isEmpty) return '비밀번호를 입력해주세요.';
-    _email = email.trim();
-    _name ??= _email!.split('@').first;
+  Future<void> restore() async {
+    try {
+      _user = await ZaoneApi.instance.me();
+    } catch (_) {
+      _user = null;
+    }
     notifyListeners();
-    return null;
   }
 
-  Future<String?> signUp({
-    required String name,
+  /// 성공하면 null, 실패하면 오류 문구
+  Future<String?> signIn({
     required String email,
     required String password,
   }) async {
-    if (name.trim().isEmpty) return '성함 또는 담당자명을 입력해주세요.';
-    if (!isValidEmail(email)) return '올바른 이메일 주소를 입력해주세요.';
-    if (!isValidPassword(password)) return '비밀번호는 숫자를 포함해 8자 이상 입력해주세요.';
-    _name = name.trim();
-    _email = email.trim();
-    notifyListeners();
-    return null;
+    if (!isValidEmail(email)) return '이메일 형식을 확인해 주세요';
+    if (password.isEmpty) return '비밀번호를 입력해 주세요';
+    try {
+      _user = await ZaoneApi.instance.login(email: email, password: password);
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    }
   }
 
-  void signOut() {
-    _email = null;
-    _name = null;
+  Future<SignupError?> signUp({
+    required String companyName,
+    required String email,
+    required String password,
+    required String passwordConfirm,
+  }) async {
+    if (companyName.trim().isEmpty) {
+      return const SignupError(SignupField.company, '기업명을 입력해 주세요');
+    }
+    if (!isValidEmail(email)) {
+      return const SignupError(SignupField.email, '이메일 형식을 확인해 주세요');
+    }
+    if (!isValidPassword(password)) {
+      return const SignupError(
+        SignupField.password,
+        '영문, 숫자 포함 8자 이상 입력해 주세요',
+      );
+    }
+    if (password != passwordConfirm) {
+      return const SignupError(
+        SignupField.passwordConfirm,
+        '비밀번호가 일치하지 않아요',
+      );
+    }
+    try {
+      _user = await ZaoneApi.instance.signup(
+        email: email,
+        companyName: companyName,
+        password: password,
+        passwordConfirm: passwordConfirm,
+      );
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      final field = switch (e.code) {
+        'EMAIL_ALREADY_REGISTERED' || 'INVALID_EMAIL_FORMAT' =>
+          SignupField.email,
+        'INVALID_PASSWORD' => SignupField.password,
+        'PASSWORD_CONFIRM_MISMATCH' => SignupField.passwordConfirm,
+        _ => SignupField.general,
+      };
+      return SignupError(field, e.message);
+    }
+  }
+
+  Future<void> signOut() async {
+    try {
+      await ZaoneApi.instance.logout();
+    } catch (_) {
+      // 서버 세션이 이미 끝났어도 화면에서는 로그아웃 처리한다.
+    }
+    _user = null;
     notifyListeners();
   }
 }

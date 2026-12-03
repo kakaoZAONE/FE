@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../data/local_samples.dart';
 import '../features/auth/service_info_page.dart';
 import '../features/auth/signup_page.dart';
 import '../features/history/history_page.dart';
 import '../features/register/register_page.dart';
 import '../features/result/result_page.dart';
-import '../features/sample_result/sample_result_page.dart';
+import '../features/sample/sample_page.dart';
 import '../pages/about/about_page.dart';
 import '../pages/guide/guide_page.dart';
 import '../pages/home/home_page.dart';
@@ -14,8 +15,7 @@ import '../pages/policy/data_policy_page.dart';
 /// 웹 주소(path) 기반 라우팅.
 ///
 /// 브라우저 주소창·뒤로가기·새로고침이 일반 웹사이트처럼 동작하도록
-/// 화면마다 고정 경로를 둔다. 아직 만들지 않은 화면의 경로는
-/// 화면을 구현할 때 이곳에 추가한다. (docs/DEVELOPMENT_PLAN.md 참고)
+/// 화면마다 고정 경로를 둔다.
 abstract final class AppRoutes {
   static const home = '/';
   static const samples = '/samples';
@@ -28,30 +28,54 @@ abstract final class AppRoutes {
   static const history = '/my/history';
   static const my = '/my';
 
-  /// 결과 화면: /result/<id>
+  /// 샘플 상세: /samples/<id>
+  static String samplePath(String id) => '$samples/$id';
+
+  /// 샘플 놀이 장면: /samples/<id>/scenes
+  static String sampleScenesPath(String id) => '$samples/$id/scenes';
+
+  /// 등록한 소재로 새 탐색: /register?material=<id>
+  static String registerWithMaterial(int materialId) =>
+      '$register?material=$materialId';
+
+  /// 탐색 결과: /result/<explorationId>
   static String resultPath(String id) => '/result/$id';
 
-  /// 탐색 기록 상세: /my/history/<id>
+  /// 내 탐색 기록 소재 상세: /my/history/<materialId>
   static String historyPath(String id) => '$history/$id';
 
   static Route<void> onGenerateRoute(RouteSettings settings) {
+    final uri = Uri.tryParse(settings.name ?? '') ?? Uri();
     final path = _normalize(settings.name);
-    if (path.startsWith('$history/')) {
-      final id = path.substring(history.length + 1);
-      return _page(HistoryDetailPage(resultId: id), settings);
+    final segments = path.split('/').where((s) => s.isNotEmpty).toList();
+
+    Widget? page;
+    if (segments.length >= 3 &&
+        segments[0] == 'my' &&
+        segments[1] == 'history') {
+      final id = int.tryParse(segments[2]);
+      if (id != null) page = HistoryDetailPage(materialId: id);
+    } else if (segments.length == 2 && segments[0] == 'result') {
+      final id = int.tryParse(segments[1]);
+      if (id != null) page = ResultPage(explorationId: id);
+    } else if (segments.isNotEmpty && segments[0] == 'samples') {
+      final id = segments.length > 1 ? segments[1] : LocalSamples.all.first.id;
+      page = SamplePage(
+        sampleId: id,
+        showScenes: segments.length > 2 && segments[2] == 'scenes',
+      );
+    } else if (path == register) {
+      page = RegisterPage(
+        materialId: int.tryParse(uri.queryParameters['material'] ?? ''),
+      );
     }
-    if (path.startsWith('/result/')) {
-      final id = path.substring('/result/'.length);
-      return _page(ResultPage(resultId: id), settings);
-    }
-    final page = switch (path) {
-      samples => const SampleResultPage(),
+
+    page ??= switch (path) {
       guide => const GuidePage(),
       about => const AboutPage(),
       dataPolicy => const DataPolicyPage(),
       signup => const SignupPage(),
       serviceInfo => const ServiceInfoPage(),
-      register => const RegisterPage(),
       history => const HistoryPage(),
       my => const HistoryPage(),
       // 알 수 없는 주소는 메인으로
@@ -61,7 +85,6 @@ abstract final class AppRoutes {
   }
 
   /// 일반 웹사이트처럼 애니메이션 없이 바로 화면을 바꾼다.
-  /// (MaterialPageRoute 기본 전환은 앱처럼 화면이 확대되며 넘어간다)
   static Route<void> _page(Widget page, RouteSettings settings) =>
       PageRouteBuilder<void>(
         settings: settings,
