@@ -16,4 +16,4 @@ bash tool/fetch_figma_assets.sh
 bash tool/subset_fonts.sh
 
 flutter pub get
-flutter build web --release --dart-define=API_BASE_URL="${API_BASE_URL:-}"
+flutter build web --release --dart-define=API_BASE_URL="${API_BASE_URL:-/}"
