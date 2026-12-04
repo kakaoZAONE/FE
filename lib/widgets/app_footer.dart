@@ -126,7 +126,7 @@ class AppFooter extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'AI가 생성한 장면은 가상의 예시이며 실제 사용 적합성은 별도 검토가 필요합니다.',
+          'AI가 생성한 장면은 가상의 예시이며, 실제 사용 적합성은 별도 검토가 필요합니다.',
           textAlign: align == CrossAxisAlignment.end
               ? TextAlign.right
               : TextAlign.left,

@@ -16,7 +16,7 @@ class SceneSection extends StatelessWidget {
     (
       HomeAssets.sceneExplore,
       '탐색',
-      '원단을 감던 심을 이어 소리를 전하는 통로로 세워\n서로 말하고 들어 봐요.',
+      '원단을 감던 심을 이어 소리를 전하는 통로로 세워요.\n양 끝에서 말하고 들어 봐요.',
     ),
     (
       HomeAssets.sceneTransform,
