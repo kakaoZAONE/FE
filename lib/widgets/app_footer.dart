@@ -77,23 +77,6 @@ class AppFooter extends StatelessWidget {
                 color: AppColors.gray900,
               ),
             ),
-            const SizedBox(width: 5),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: AppColors.gray900,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                'LAB',
-                style: _base.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 10,
-                  height: 1.2,
-                  color: Colors.white,
-                ),
-              ),
-            ),
             const SizedBox(width: 10),
             Container(width: 1, height: 14, color: AppColors.footerDivider),
             const SizedBox(width: 10),
