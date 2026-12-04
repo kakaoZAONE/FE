@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kakaozaone_fe/app/app_routes.dart';
 import 'package:kakaozaone_fe/data/models.dart';
+import 'package:kakaozaone_fe/data/session_cache.dart';
 import 'package:kakaozaone_fe/data/zaone_api.dart';
 import 'package:kakaozaone_fe/features/auth/auth_state.dart';
 import 'package:kakaozaone_fe/features/history/history_page.dart';
@@ -9,6 +10,7 @@ import 'package:kakaozaone_fe/features/register/register_page.dart';
 import 'package:kakaozaone_fe/features/sample/sample_page.dart';
 import 'package:kakaozaone_fe/main.dart';
 import 'package:kakaozaone_fe/pages/home/home_page.dart';
+import 'package:kakaozaone_fe/widgets/ui_kit.dart';
 
 void setWindow(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -155,4 +157,31 @@ void main() {
       });
     }
   }
+
+  testWidgets('실패한 장면이 남아 있으면 결과 화면의 저장 버튼이 꺼진다', (tester) async {
+    setWindow(tester, const Size(1440, 4000));
+    final api = ZaoneApi.instance;
+    // Mock API의 Future.delayed는 실제 시간으로 돌려야 끝난다.
+    final e = (await tester.runAsync(() async {
+      final materialId = await api.registerMaterial(
+        const [],
+        MaterialForm(name: '종이관', previousUse: '원단 심'),
+      );
+      return api.createExploration(materialId);
+    }))!;
+    e.replaceScene(
+      PlayScene(type: SceneType.combine, status: 'FAILED'),
+    );
+    SessionCache.putExploration(e);
+
+    await tester.pumpWidget(routed(AppRoutes.resultPath('${e.id}')));
+    await tester.pumpAndSettle();
+
+    final save = tester.widget<BoxButton>(
+      find.widgetWithText(BoxButton, '저장하기'),
+    );
+    expect(save.onPressed, isNull);
+    expect(find.text('만들지 못한 장면을 다시 생성한 뒤 저장할 수 있어요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -566,12 +566,16 @@ class AnyImage extends StatelessWidget {
     this.asset,
     this.picked,
     this.fit = BoxFit.cover,
+    this.onError,
   });
 
   final String? url;
   final String? asset;
   final PickedImage? picked;
   final BoxFit fit;
+
+  /// 서버 이미지를 못 불러왔을 때 (주소 유효기간이 지났을 수 있다 → 새 주소 받기)
+  final VoidCallback? onError;
 
   @override
   Widget build(BuildContext context) {
@@ -587,7 +591,12 @@ class AnyImage extends StatelessWidget {
         fit: fit,
         // S3 등 CORS 설정이 없는 이미지도 <img>로 보여준다.
         webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-        errorBuilder: (_, _, _) => fallback(),
+        errorBuilder: (_, _, _) {
+          if (onError != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) => onError!());
+          }
+          return fallback();
+        },
         loadingBuilder: (context, child, progress) => progress == null
             ? child
             : const ColoredBox(color: AppColors.gray100),

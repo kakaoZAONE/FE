@@ -155,7 +155,7 @@ class _RegisterPageState extends State<RegisterPage> {
         id,
         additionalPrompt: widget.additionalPrompt,
       );
-      SessionCache.explorations[e.id] = e;
+      SessionCache.putExploration(e);
       if (!mounted) return;
       setState(() => _exploration = e);
     } on ApiException catch (e) {

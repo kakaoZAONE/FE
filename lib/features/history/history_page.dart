@@ -32,7 +32,8 @@ class _MaterialPhoto extends StatelessWidget {
         picked: detail!.localImages.firstOrNull,
       );
     }
-    final future = SessionCache.materialFutures.putIfAbsent(
+    // 오래된 요청은 이미지 주소가 만료됐을 수 있어 다시 받는다.
+    final future = SessionCache.materialFuture(
       materialId,
       () => ZaoneApi.instance.material(materialId),
     );
@@ -580,7 +581,7 @@ class _RunCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mobile = Responsive.of(context) == ScreenSize.mobile;
-    final future = SessionCache.explorationFutures.putIfAbsent(
+    final future = SessionCache.explorationFuture(
       item.id,
       () => ZaoneApi.instance.exploration(item.id),
     );

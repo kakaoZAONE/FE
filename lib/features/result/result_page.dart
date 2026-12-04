@@ -50,14 +50,25 @@ class _ResultPageState extends State<ResultPage> {
     try {
       final api = ZaoneApi.instance;
       // 저장된 탐색은 서버가 저장한 장면을 기준으로 보여주므로 항상 새로 불러온다.
-      final cached = SessionCache.explorations[widget.explorationId];
-      final e = cached != null && !cached.saved
-          ? cached
-          : await api.exploration(widget.explorationId);
-      SessionCache.explorations[e.id] = e;
-      final m = SessionCache.materials[e.materialId] ??
+      // 저장 전 탐색도 캐시가 오래됐으면(이미지 주소 만료) 서버에서 새로 받는다.
+      final cached = SessionCache.freshExploration(widget.explorationId);
+      Exploration e;
+      if (cached != null && !cached.saved) {
+        e = cached;
+      } else {
+        final stale = SessionCache.explorations[widget.explorationId];
+        try {
+          e = await api.exploration(widget.explorationId);
+        } on ApiException {
+          // 새로 받지 못하면 들고 있던 결과라도 보여준다.
+          if (stale == null || stale.saved) rethrow;
+          e = stale;
+        }
+      }
+      SessionCache.putExploration(e);
+      final m = SessionCache.freshMaterial(e.materialId) ??
           await api.material(e.materialId);
-      SessionCache.materials[m.id] = m;
+      SessionCache.putMaterial(m);
       if (!mounted) return;
       setState(() {
         _exploration = e;
@@ -89,8 +100,20 @@ class _ResultPageState extends State<ResultPage> {
 
   // ------------------------------------------------------------ 동작
 
+  /// 실패한 장면이 남아 있거나 장면을 만드는 중이면 저장할 수 없다.
+  String? get _saveBlockedReason {
+    final e = _exploration;
+    if (e == null) return null;
+    if (_regenerating.isNotEmpty || _reExploring) {
+      return '장면을 만드는 중에는 저장할 수 없어요';
+    }
+    if (!e.allSuccess) return '만들지 못한 장면을 다시 생성한 뒤 저장할 수 있어요';
+    return null;
+  }
+
   Future<void> _save() async {
     final e = _exploration!;
+    if (_saveBlockedReason != null) return;
     if (!AuthState.instance.isSignedIn) {
       final ok = await showLoginDialog(context);
       if (!ok || !mounted) return;
@@ -136,7 +159,7 @@ class _ResultPageState extends State<ResultPage> {
         e.materialId,
         additionalPrompt: prompt,
       );
-      SessionCache.explorations[next.id] = next;
+      SessionCache.putExploration(next);
       if (!mounted) return;
       showToast(context, '세 장면을 새로 만들었어요');
       Navigator.of(
@@ -189,6 +212,50 @@ class _ResultPageState extends State<ResultPage> {
     }
   }
 
+  DateTime? _lastRefresh;
+
+  /// 서버 이미지 주소(presigned URL)를 새로 받는다 — 이미지가 안 뜨거나 PDF를 만들 때.
+  /// 같은 이미지 오류가 여러 번 와도 30초에 한 번만 요청한다.
+  Future<void> _refreshUrls() async {
+    final e = _exploration;
+    final m = _material;
+    if (e == null || m == null) return;
+    final last = _lastRefresh;
+    if (last != null &&
+        DateTime.now().difference(last) < const Duration(seconds: 30)) {
+      return;
+    }
+    _lastRefresh = DateTime.now();
+    final api = ZaoneApi.instance;
+    try {
+      final nextM = await api.material(m.id);
+      SessionCache.putMaterial(nextM);
+      // 다시 만든 장면을 아직 저장하지 않았으면, 서버의 '저장된 장면'으로 덮지 않는다.
+      final nextE = _dirty ? null : await api.exploration(e.id);
+      if (nextE != null) SessionCache.putExploration(nextE);
+      if (!mounted) return;
+      setState(() {
+        _material = nextM;
+        if (nextE != null) _exploration = nextE;
+      });
+    } on ApiException catch (_) {
+      // 새로 받지 못하면 지금 화면을 그대로 둔다 (이미지 자리는 회색으로).
+    }
+  }
+
+  /// PDF는 새 창에서 이미지를 다시 불러오므로, 만들기 직전에 주소를 새로 받는다.
+  Future<void> _openPdf() async {
+    final fresh =
+        SessionCache.freshExploration(widget.explorationId) != null &&
+        SessionCache.freshMaterial(_material!.id) != null;
+    if (!fresh) {
+      _lastRefresh = null;
+      await _refreshUrls();
+    }
+    if (!mounted) return;
+    await showPdfDialog(context, _report);
+  }
+
   // ------------------------------------------------------------ 화면
 
   @override
@@ -231,8 +298,12 @@ class _ResultPageState extends State<ResultPage> {
               saving: _saving,
               reExploring: _reExploring,
               onReExplore: _reExplore,
-              onPdf: () => showPdfDialog(context, _report),
-              onSave: e.saved && !_dirty ? null : _save,
+              onPdf: _openPdf,
+              onSave: (e.saved && !_dirty) || _saveBlockedReason != null
+                  ? null
+                  : _save,
+              saveHint: e.saved && !_dirty ? null : _saveBlockedReason,
+              onImageError: _refreshUrls,
               onContact: () => showContactDialog(context),
             ),
           ),
@@ -275,6 +346,7 @@ class _ResultPageState extends State<ResultPage> {
                         regenerating:
                             _regenerating.contains(t) || _reExploring,
                         onRegenerate: () => _regenerate(t),
+                        onImageError: _refreshUrls,
                       ),
                   ],
                 ),
@@ -339,6 +411,8 @@ class _Head extends StatelessWidget {
     required this.onPdf,
     required this.onSave,
     required this.onContact,
+    this.saveHint,
+    this.onImageError,
   });
 
   final MaterialDetail material;
@@ -350,6 +424,10 @@ class _Head extends StatelessWidget {
   final VoidCallback onPdf;
   final VoidCallback? onSave;
   final VoidCallback onContact;
+
+  /// 저장 버튼이 꺼진 이유
+  final String? saveHint;
+  final VoidCallback? onImageError;
 
   @override
   Widget build(BuildContext context) {
@@ -395,6 +473,10 @@ class _Head extends StatelessWidget {
             ),
           ],
         ),
+        if (saveHint != null) ...[
+          const SizedBox(height: 8),
+          Text(saveHint!, style: pretendard(13, color: AppColors.gray500)),
+        ],
         const SizedBox(height: 12),
         SizedBox(
           width: mobile ? double.infinity : 430,
@@ -412,7 +494,11 @@ class _Head extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: AppColors.gray500)),
       child: AspectRatio(
         aspectRatio: 616 / 420,
-        child: AnyImage(picked: photo, url: material.imageUrls.firstOrNull),
+        child: AnyImage(
+          picked: photo,
+          url: material.imageUrls.firstOrNull,
+          onError: onImageError,
+        ),
       ),
     );
     if (Responsive.of(context) != ScreenSize.desktop) {

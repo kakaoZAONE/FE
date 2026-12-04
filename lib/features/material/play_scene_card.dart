@@ -19,6 +19,7 @@ class PlaySceneCard extends StatelessWidget {
     this.onRegenerate,
     this.regenerating = false,
     this.failMessage,
+    this.onImageError,
   });
 
   final SceneType type;
@@ -29,6 +30,9 @@ class PlaySceneCard extends StatelessWidget {
   final VoidCallback? onRegenerate;
   final bool regenerating;
   final String? failMessage;
+
+  /// 장면 이미지를 못 불러왔을 때 (만료된 주소 → 새로 받기)
+  final VoidCallback? onImageError;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +55,11 @@ class PlaySceneCard extends StatelessWidget {
             : null,
       );
     } else {
-      image = AnyImage(url: scene?.imageUrl, asset: scene?.imageAsset);
+      image = AnyImage(
+        url: scene?.imageUrl,
+        asset: scene?.imageAsset,
+        onError: onImageError,
+      );
     }
 
     Widget bottom;
