@@ -27,10 +27,16 @@ Future<void> showLogoutDialog(BuildContext context) async {
     ),
   );
   if (ok != true) return;
-  await AuthState.instance.signOut();
+  final error = await AuthState.instance.signOut();
   if (!context.mounted) return;
+  if (error != null) {
+    showToast(context, error, error: true);
+    return;
+  }
   final route = ModalRoute.of(context)?.settings.name ?? '';
-  if (route.startsWith(AppRoutes.history) || route == AppRoutes.my) {
+  if (route.startsWith(AppRoutes.history) ||
+      route == AppRoutes.my ||
+      route.startsWith('/result/')) {
     Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
   }
 }

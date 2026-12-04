@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/api/api_client.dart';
 import '../../data/models.dart';
+import '../../data/session_cache.dart';
 import '../../data/zaone_api.dart';
 
 /// 회원가입 실패 — 어느 칸의 문제인지 함께 알려준다 (Figma D2-2 ① ~ ④)
@@ -60,6 +61,7 @@ class AuthState extends ChangeNotifier {
     if (password.isEmpty) return '비밀번호를 입력해 주세요';
     try {
       _user = await ZaoneApi.instance.login(email: email, password: password);
+      SessionCache.clear();
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -98,6 +100,7 @@ class AuthState extends ChangeNotifier {
         password: password,
         passwordConfirm: passwordConfirm,
       );
+      SessionCache.clear();
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -112,13 +115,21 @@ class AuthState extends ChangeNotifier {
     }
   }
 
-  Future<void> signOut() async {
+  /// 성공하면 null, 실패하면 오류 문구.
+  ///
+  /// 서버 세션이 이미 끝난 경우(401)만 로그아웃으로 보고, 네트워크 · 서버 오류면
+  /// 화면도 로그인 상태를 유지해 서버와 어긋나지 않게 한다.
+  Future<String?> signOut() async {
     try {
       await ZaoneApi.instance.logout();
-    } catch (_) {
-      // 서버 세션이 이미 끝났어도 화면에서는 로그아웃 처리한다.
+    } on ApiException catch (e) {
+      if (e.status != 401) {
+        return '로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.';
+      }
     }
     _user = null;
+    SessionCache.clear(photos: true);
     notifyListeners();
+    return null;
   }
 }

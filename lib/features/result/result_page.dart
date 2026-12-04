@@ -33,6 +33,9 @@ class _ResultPageState extends State<ResultPage> {
   MaterialDetail? _material;
   String? _error;
   bool _saving = false;
+
+  /// 저장된 탐색에서 장면을 다시 만든 뒤 아직 저장하지 않았는지
+  bool _dirty = false;
   bool _reExploring = false;
   final _regenerating = <SceneType>{};
 
@@ -46,9 +49,11 @@ class _ResultPageState extends State<ResultPage> {
     setState(() => _error = null);
     try {
       final api = ZaoneApi.instance;
-      final e =
-          SessionCache.explorations[widget.explorationId] ??
-          await api.exploration(widget.explorationId);
+      // 저장된 탐색은 서버가 저장한 장면을 기준으로 보여주므로 항상 새로 불러온다.
+      final cached = SessionCache.explorations[widget.explorationId];
+      final e = cached != null && !cached.saved
+          ? cached
+          : await api.exploration(widget.explorationId);
       SessionCache.explorations[e.id] = e;
       final m = SessionCache.materials[e.materialId] ??
           await api.material(e.materialId);
@@ -93,8 +98,12 @@ class _ResultPageState extends State<ResultPage> {
     setState(() => _saving = true);
     try {
       await ZaoneApi.instance.saveExploration(e.id);
+      SessionCache.evictExploration(e.id);
       if (!mounted) return;
-      setState(() => e.saved = true);
+      setState(() {
+        e.saved = true;
+        _dirty = false;
+      });
       showToast(
         context,
         '내 탐색 기록에 저장했어요',
@@ -160,7 +169,14 @@ class _ResultPageState extends State<ResultPage> {
       );
       e.replaceScene(scene);
       if (!mounted) return;
-      showToast(context, '입력하신 정보를 바탕으로 [${type.label}] 장면을 다시 생성했어요');
+      // 저장된 탐색은 다시 저장해야 내 탐색 기록에 새 장면이 반영된다.
+      if (e.saved) setState(() => _dirty = true);
+      showToast(
+        context,
+        e.saved
+            ? '[${type.label}] 장면을 다시 생성했어요 · 저장하기를 눌러야 기록에 반영돼요'
+            : '입력하신 정보를 바탕으로 [${type.label}] 장면을 다시 생성했어요',
+      );
     } on ApiException catch (_) {
       if (!mounted) return;
       showToast(
@@ -199,7 +215,7 @@ class _ResultPageState extends State<ResultPage> {
               Responsive.pagePadding(context),
               0,
             ),
-            child: _Notice(saved: e.saved),
+            child: _Notice(saved: e.saved, dirty: _dirty),
           ),
           PageBody(
             padding: EdgeInsets.fromLTRB(
@@ -211,12 +227,12 @@ class _ResultPageState extends State<ResultPage> {
             child: _Head(
               material: m,
               photo: _photos.firstOrNull,
-              saved: e.saved,
+              saved: e.saved && !_dirty,
               saving: _saving,
               reExploring: _reExploring,
               onReExplore: _reExplore,
               onPdf: () => showPdfDialog(context, _report),
-              onSave: e.saved ? null : _save,
+              onSave: e.saved && !_dirty ? null : _save,
               onContact: () => showContactDialog(context),
             ),
           ),
@@ -272,12 +288,28 @@ class _ResultPageState extends State<ResultPage> {
 }
 
 class _Notice extends StatelessWidget {
-  const _Notice({required this.saved});
+  const _Notice({required this.saved, this.dirty = false});
 
   final bool saved;
+  final bool dirty;
 
   @override
   Widget build(BuildContext context) {
+    if (dirty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFEEF4),
+          border: Border.all(color: kError),
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: Text(
+          '다시 만든 장면은 아직 저장되지 않았어요. 저장하기를 눌러야 내 탐색 기록에 반영돼요.',
+          style: pretendard(14, color: kError),
+        ),
+      );
+    }
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

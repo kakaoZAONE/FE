@@ -24,6 +24,12 @@ abstract class ZaoneApi {
   Future<int> registerMaterial(List<String> imageAssetIds, MaterialForm form);
   Future<MaterialDetail> material(int materialId);
 
+  /// 207 소재 정보 수정 — 바꿀 칸만 보낸다. (v4 디자인에 수정 화면이 생기면 연결)
+  Future<MaterialDetail> updateMaterial(
+    int materialId,
+    Map<String, dynamic> fields,
+  );
+
   // 놀이 장면 (401 ~ 403 · 503)
   Future<Exploration> createExploration(
     int materialId, {
@@ -56,6 +62,12 @@ abstract class ZaoneApi {
   Future<List<MaterialCardInfo>> myMaterials({String? query});
   Future<List<ExplorationItem>> materialExplorations(int materialId);
   Future<void> deleteExploration(int explorationId);
+
+  /// 604 탐색 선택 삭제 — 삭제된 id 목록 (v4 디자인에 선택 삭제 화면이 생기면 연결)
+  Future<List<int>> deleteExplorations(List<int> explorationIds);
+
+  /// 605 소재 전체 삭제 — 함께 삭제된 탐색 수
+  Future<int> deleteMaterial(int materialId);
 }
 
 // ---------------------------------------------------------------- 실제 연동
@@ -209,6 +221,14 @@ class RemoteZaoneApi implements ZaoneApi {
       );
 
   @override
+  Future<MaterialDetail> updateMaterial(
+    int materialId,
+    Map<String, dynamic> fields,
+  ) async => MaterialDetail.fromJson(
+    _map(await _client.patch('/api/v1/materials/$materialId', json: fields)),
+  );
+
+  @override
   Future<Exploration> createExploration(
     int materialId, {
     String? additionalPrompt,
@@ -330,6 +350,26 @@ class RemoteZaoneApi implements ZaoneApi {
   Future<void> deleteExploration(int explorationId) async {
     await _client.delete('/api/v1/me/explorations/$explorationId');
   }
+
+  @override
+  Future<List<int>> deleteExplorations(List<int> explorationIds) async {
+    final j = _map(
+      await _client.post(
+        '/api/v1/me/explorations/bulk-delete',
+        json: {'explorationIds': explorationIds},
+      ),
+    );
+    return [
+      for (final id in (j['deletedIds'] as List? ?? const []))
+        if (id is num) id.toInt(),
+    ];
+  }
+
+  @override
+  Future<int> deleteMaterial(int materialId) async {
+    final j = _map(await _client.delete('/api/v1/me/materials/$materialId'));
+    return (j['deletedExplorationCount'] as num?)?.toInt() ?? 0;
+  }
 }
 
 // ---------------------------------------------------------------- Mock
@@ -405,6 +445,23 @@ class MockZaoneApi implements ZaoneApi {
     final m = _materials[materialId];
     if (m == null) throw _notFound();
     return m;
+  }
+
+  @override
+  Future<MaterialDetail> updateMaterial(
+    int materialId,
+    Map<String, dynamic> fields,
+  ) async {
+    final m = _materials[materialId];
+    if (m == null) throw _notFound();
+    final next = MaterialForm.fromJson({...m.form.toJson(), ...fields});
+    _materials[materialId] = MaterialDetail(
+      id: m.id,
+      form: next,
+      localImages: m.localImages,
+      createdAt: m.createdAt,
+    );
+    return _materials[materialId]!;
   }
 
   ApiException _notFound() => const ApiException(
@@ -593,5 +650,24 @@ class MockZaoneApi implements ZaoneApi {
     await _wait(0.5);
     _explorations.remove(explorationId);
     _explorationMeta.remove(explorationId);
+  }
+
+  @override
+  Future<List<int>> deleteExplorations(List<int> explorationIds) async {
+    for (final id in explorationIds) {
+      await deleteExploration(id);
+    }
+    return explorationIds;
+  }
+
+  @override
+  Future<int> deleteMaterial(int materialId) async {
+    final ids = [
+      for (final e in _explorations.values)
+        if (e.materialId == materialId) e.id,
+    ];
+    await deleteExplorations(ids);
+    _materials.remove(materialId);
+    return ids.length;
   }
 }

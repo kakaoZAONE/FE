@@ -22,8 +22,6 @@ class _MaterialPhoto extends StatelessWidget {
   final int materialId;
   final MaterialDetail? detail;
 
-  static final _cache = <int, Future<MaterialDetail>>{};
-
   @override
   Widget build(BuildContext context) {
     final local = SessionCache.photos[materialId]?.firstOrNull;
@@ -34,7 +32,7 @@ class _MaterialPhoto extends StatelessWidget {
         picked: detail!.localImages.firstOrNull,
       );
     }
-    final future = _cache.putIfAbsent(
+    final future = SessionCache.materialFutures.putIfAbsent(
       materialId,
       () => ZaoneApi.instance.material(materialId),
     );
@@ -218,7 +216,7 @@ class _HistoryPageState extends State<HistoryPage> {
           columns: columns,
           gap: 24,
           runGap: 24,
-          children: [for (final m in items) _MaterialCard(info: m)],
+          children: [for (final m in items) _MaterialCard(info: m, onReturn: _load)],
         ),
       );
     }
@@ -269,17 +267,20 @@ class _HistoryPageState extends State<HistoryPage> {
 }
 
 class _MaterialCard extends StatelessWidget {
-  const _MaterialCard({required this.info});
+  const _MaterialCard({required this.info, required this.onReturn});
 
   final MaterialCardInfo info;
+  final VoidCallback onReturn;
 
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: () =>
-            Navigator.of(context).pushNamed(AppRoutes.historyPath('${info.id}')),
+        onTap: () async {
+          await Navigator.of(context).pushNamed(AppRoutes.historyPath('${info.id}'));
+          onReturn();
+        },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -417,9 +418,24 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     if (ok != true || !mounted) return;
     try {
       await ZaoneApi.instance.deleteExploration(item.id);
+      SessionCache.evictExploration(item.id);
       if (!mounted) return;
       setState(() => _items?.remove(item));
       showToast(context, '${josa(label, '을', '를')} 삭제했어요');
+      // 남은 기록이 없으면 소재 목록으로 돌아간다 (목록은 돌아가면서 새로 불러온다).
+      if (_items?.isEmpty ?? true) {
+        SessionCache.evictMaterial(widget.materialId);
+        final nav = Navigator.of(context);
+        var foundList = false;
+        nav.popUntil((route) {
+          if (route.settings.name == AppRoutes.history) {
+            foundList = true;
+            return true;
+          }
+          return route.isFirst;
+        });
+        if (!foundList) nav.pushNamed(AppRoutes.history);
+      }
     } on ApiException catch (e) {
       if (mounted) showToast(context, e.message, error: true);
     }
@@ -555,8 +571,6 @@ class _RunCard extends StatelessWidget {
   final String purpose;
   final VoidCallback onDelete;
 
-  static final _cache = <int, Future<Exploration>>{};
-
   static const _labelColors = {
     SceneType.explore: Color(0xFF7B4DDB),
     SceneType.transform: Color(0xFFE0451F),
@@ -566,11 +580,9 @@ class _RunCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mobile = Responsive.of(context) == ScreenSize.mobile;
-    final future = _cache.putIfAbsent(
+    final future = SessionCache.explorationFutures.putIfAbsent(
       item.id,
-      () async =>
-          SessionCache.explorations[item.id] ??
-          await ZaoneApi.instance.exploration(item.id),
+      () => ZaoneApi.instance.exploration(item.id),
     );
     final prompt = item.additionalPrompt?.trim() ?? '';
     final info = SizedBox(
