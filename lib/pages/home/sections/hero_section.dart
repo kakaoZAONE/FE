@@ -101,12 +101,14 @@ class HeroSection extends StatelessWidget {
                       children: [
                         AppButton(
                           label: '내 소재로 탐색하기',
+                          borderRadius: 25,
                           onPressed: () =>
                               AppHeader.goTo(context, AppRoutes.register),
                         ),
                         AppButton(
                           label: '샘플로 탐색하기',
                           variant: AppButtonVariant.light,
+                          borderRadius: 25,
                           onPressed: () =>
                               AppHeader.goTo(context, AppRoutes.samples),
                         ),

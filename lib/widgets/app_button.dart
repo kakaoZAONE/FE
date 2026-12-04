@@ -22,6 +22,7 @@ class AppButton extends StatefulWidget {
     this.onPressed,
     this.expand = false,
     this.foregroundColor,
+    this.borderRadius = 2,
   });
 
   final String label;
@@ -29,6 +30,7 @@ class AppButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool expand;
   final Color? foregroundColor;
+  final double borderRadius;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -76,7 +78,7 @@ class _AppButtonState extends State<AppButton> {
                 border: widget.variant == AppButtonVariant.outline
                     ? Border.all(color: AppColors.gray900)
                     : null,
-                borderRadius: BorderRadius.circular(2),
+                borderRadius: BorderRadius.circular(widget.borderRadius),
               ),
               // expand가 아니면 내용 너비만큼만 차지
               child: widget.expand
