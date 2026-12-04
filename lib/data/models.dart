@@ -65,17 +65,11 @@ class MaterialForm {
   /// 선택지 '기타'
   static const other = '기타';
 
-  /// B2 '다음'을 누를 수 있는지 (Figma: 모든 정보 필수)
+  /// B2 '다음'을 누를 수 있는지 (Figma: 소재 이름 · 기존 쓰임만 필수, 나머지는 선택)
+  /// '기타'를 골랐으면 그 내용은 적어야 한다.
   bool get isComplete =>
       name.trim().isNotEmpty &&
       previousUse.trim().isNotEmpty &&
-      materialTypes.isNotEmpty &&
-      shapes.isNotEmpty &&
-      features.isNotEmpty &&
-      sizeThickness.trim().isNotEmpty &&
-      color.trim().isNotEmpty &&
-      intendedActivity.trim().isNotEmpty &&
-      constraints.trim().isNotEmpty &&
       (!materialTypes.contains(other) || materialTypeOther.trim().isNotEmpty) &&
       (!shapes.contains(other) || shapeOther.trim().isNotEmpty);
 

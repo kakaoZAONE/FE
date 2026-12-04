@@ -313,7 +313,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   color: AppColors.gray200,
                 ),
                 Text(
-                  '모든 정보는 필수 입력이며 예시를 참고하여 작성해 주세요',
+                  '소재 이름과 기존 쓰임만 꼭 적어 주세요. 나머지는 아는 만큼만 골라 주세요',
                   style: pretendard(15, color: AppColors.gray800),
                 ),
               ],

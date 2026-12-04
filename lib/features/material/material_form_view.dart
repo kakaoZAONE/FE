@@ -163,26 +163,68 @@ class _MaterialFormViewState extends State<MaterialFormView> {
     Set<String> selected,
     List<String> options, {
     String Function(String)? label,
-    int columns = 4,
+    bool fixedWidth = false,
     String? otherKey,
   }) {
+    Widget chip(String o, {double? width}) => SelectChip(
+      label: label?.call(o) ?? o,
+      selected: selected.contains(o),
+      filledWhenIdle: widget.editable,
+      width: width,
+      onTap: widget.editable ? () => _toggle(selected, o) : null,
+    );
+
     // 읽기 전용도 전체 선택지를 보여주고 고른 것만 진하게 (Figma C1)
+    final Widget grid = fixedWidth
+        // Figma B2 재질·형태: 폭 100 칩 4칸 · 간격 10
+        ? Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [for (final o in options) chip(o, width: _chipWidth)],
+          )
+        // Figma B2 물성 및 특징: 3열 (열 폭은 그 열의 가장 긴 칩) · 간격 10.
+        // 3열이 들어가지 않는 좁은 폭에서는 줄바꿈으로 흘린다.
+        : LayoutBuilder(
+            builder: (context, c) {
+              if (c.maxWidth < _featureGridMinWidth) {
+                return Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [for (final o in options) chip(o)],
+                );
+              }
+              const cols = 3;
+              final rows = (options.length / cols).ceil();
+              return Table(
+                defaultColumnWidth: const IntrinsicColumnWidth(),
+                children: [
+                  for (var r = 0; r < rows; r++)
+                    TableRow(
+                      children: [
+                        for (var k = 0; k < cols; k++)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              right: k < cols - 1 ? 10 : 0,
+                              bottom: r < rows - 1 ? 10 : 0,
+                            ),
+                            child: r * cols + k < options.length
+                                ? Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: chip(options[r * cols + k]),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                ],
+              );
+            },
+          );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final o in options)
-              SelectChip(
-                label: label?.call(o) ?? o,
-                selected: selected.contains(o),
-                filledWhenIdle: widget.editable,
-                onTap: widget.editable ? () => _toggle(selected, o) : null,
-              ),
-          ],
-        ),
+        grid,
         if (otherKey != null && selected.contains(MaterialForm.other)) ...[
           const SizedBox(height: 10),
           _text(otherKey, '기타'),
@@ -191,13 +233,32 @@ class _MaterialFormViewState extends State<MaterialFormView> {
     );
   }
 
+  static const _chipWidth = 100.0;
+
+  /// 물성 칩 3열이 들어가는 최소 폭 (Figma 입력 칸 폭 437.5)
+  static const _featureGridMinWidth = 437.0;
+
   @override
   Widget build(BuildContext context) {
     final c = widget.categories;
     final left = [
-      _Row(label: '소재 이름', child: _text('name', '예) 종이관')),
+      _Row(
+        label: '소재 이름',
+        required: widget.editable,
+        // Figma B2: 소재 이름 칸만 폭 288.7 (나머지 칸은 437.5)
+        child: widget.editable
+            ? Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 288.7),
+                  child: _text('name', '예) 종이관'),
+                ),
+              )
+            : _text('name', '예) 종이관'),
+      ),
       _Row(
         label: '기존 쓰임',
+        required: widget.editable,
         child: _text('previousUse', '예) 원단을 감는 데 사용했어요'),
       ),
       _Row(
@@ -206,13 +267,19 @@ class _MaterialFormViewState extends State<MaterialFormView> {
         child: _chips(
           f.materialTypes,
           c.materialTypes,
+          fixedWidth: true,
           otherKey: 'materialTypeOther',
         ),
       ),
       _Row(
         label: '형태',
         multi: true,
-        child: _chips(f.shapes, c.shapes, otherKey: 'shapeOther'),
+        child: _chips(
+          f.shapes,
+          c.shapes,
+          fixedWidth: true,
+          otherKey: 'shapeOther',
+        ),
       ),
     ];
     final right = [
@@ -267,11 +334,19 @@ class _MaterialFormViewState extends State<MaterialFormView> {
 
 /// 라벨(폭 167) · 간격 20 · 입력
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.child, this.multi = false});
+  const _Row({
+    required this.label,
+    required this.child,
+    this.multi = false,
+    this.required = false,
+  });
 
   final String label;
   final Widget child;
   final bool multi;
+
+  /// 입력 화면에서 '*필수 입력' 표시 (Figma B2)
+  final bool required;
 
   @override
   Widget build(BuildContext context) {
@@ -287,11 +362,28 @@ class _Row extends StatelessWidget {
             letterSpacing: -0.72,
           ),
         ),
+        if (required) ...[
+          const SizedBox(height: 10),
+          Text(
+            '*필수 입력',
+            style: pretendard(
+              12,
+              weight: FontWeight.w400,
+              color: kError,
+              letterSpacing: -1.2,
+            ),
+          ),
+        ],
         if (multi) ...[
           const SizedBox(height: 10),
           Text(
             '*복수 선택 가능',
-            style: pretendard(12, weight: FontWeight.w400, color: AppColors.gray500),
+            style: pretendard(
+              12,
+              weight: FontWeight.w400,
+              color: AppColors.gray500,
+              letterSpacing: -1.2,
+            ),
           ),
         ],
       ],

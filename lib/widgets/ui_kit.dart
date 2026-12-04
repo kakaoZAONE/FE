@@ -231,7 +231,7 @@ class SelectChip extends StatelessWidget {
         : (filledWhenIdle ? AppColors.gray100 : Colors.transparent);
     final fg = selected
         ? AppColors.screen
-        : (filledWhenIdle ? AppColors.gray500 : AppColors.gray400);
+        : AppColors.gray400; // Figma B2 칩 기본 글자 gray/400
     return MouseRegion(
       cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
       child: GestureDetector(
