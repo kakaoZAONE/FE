@@ -262,15 +262,13 @@ class _RegisterPageState extends State<RegisterPage> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: mobile ? 0 : 60),
             child: Responsive.of(context) == ScreenSize.desktop
-                ? IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: drop),
-                        const SizedBox(width: 40),
-                        Expanded(child: slots),
-                      ],
-                    ),
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: drop),
+                      const SizedBox(width: 40),
+                      Expanded(child: slots),
+                    ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

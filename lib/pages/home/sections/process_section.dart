@@ -35,24 +35,24 @@ class ProcessSection extends StatelessWidget {
   static final _steps = [
     (
       '01',
-      '번거로운 입력대신 소재 사진으로',
-      '사진 한 장이면 자원도감을 시작할 수 있어요\n크기나 재질 같은 정보는 아는 만큼만 입력해주세요!',
+      '사진 한 장과 짧은 설명이면 충분해요',
+      '사진과 소재 설명만 있으면 시작할 수 있어요.\n크기나 재질 같은 정보는 아는 만큼만 적어 주세요.',
       SizedAssetImage(HomeAssets.processCard),
       _darkShade,
     ),
     (
       '02',
-      '정확한 결과를 위해 검토해주세요',
-      'AI가 사진에서 읽은 특징을 확인하고\n실제와 다르면 직접 수정할 수 있어요!',
-      const _MaterialPreviewArt(),
-      _lightShade,
+      '더욱 확장된 놀이 장면 제안',
+      '탐색·변형·조합 세 방향의 놀이 확장을\n기업만의 자료로 받아보고 PDF로 저장할 수 있어요.',
+      SizedAssetImage(HomeAssets.paperTube[2]),
+      _darkShade,
     ),
     (
       '03',
-      '더욱 확장된 놀이 장면 제안',
-      '탐색·변형·조합 세 방향의 놀이 확장을\n기업만의 자료로 받아보고 PDF로 저장할 수 있어요',
-      SizedAssetImage(HomeAssets.paperTube[2]),
-      _darkShade,
+      '저장하고 PDF로 받기',
+      '마음에 든 결과는 저장하고,\nPDF로 받아 내부 검토와 문의에 쓸 수 있어요.',
+      const _MaterialPreviewArt(),
+      _lightShade,
     ),
   ];
 
@@ -65,7 +65,7 @@ class ProcessSection extends StatelessWidget {
       children: [
         const SectionHeading(
           eyebrow: '자원도감은 어떤 서비스인가요?',
-          title: '자원도감은 이런 과정을 거칩니다',
+          title: '자원도감은 이렇게 진행해요',
         ),
         SizedBox(
           height: Responsive.value<double>(context, desktop: 40, mobile: 24),

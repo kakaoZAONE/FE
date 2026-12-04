@@ -55,7 +55,7 @@ class ContactSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '마음에 드는 소재를 발견하셨나요? ZAONE LAB에 문의해 보세요.',
+          '우리 회사 소재, 자원에 제안해 보세요',
           style: TextStyle(
             fontFamily: AppFonts.pretendard,
             fontWeight: FontWeight.w700,
@@ -67,8 +67,8 @@ class ContactSection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          '실제 소재 제공과 교육 활용은 자원랩의 공식 협의 절차로 진행됩니다.\n'
-          '탐색 결과를 저장해 두면 내부 검토와 문의에 그대로 활용할 수 있습니다.',
+          '실제 소재 제공과 교육 활용은 자원랩과 협의해 진행돼요.\n'
+          '결과를 PDF로 받아 두면 내부 검토와 문의에 바로 쓸 수 있어요.',
           style: AppTextStyles.title18.copyWith(
             color: AppColors.gray200,
             fontSize: isMobile ? 15 : 18,
@@ -77,7 +77,7 @@ class ContactSection extends StatelessWidget {
         ),
         SizedBox(height: isMobile ? 28 : 40),
         AppButton(
-          label: 'ZAONE LAB  바로가기',
+          label: 'ZAONE에 문의하기',
           variant: AppButtonVariant.light,
           onPressed: () => ExternalLinks.open(ExternalLinks.zaoneLab),
         ),

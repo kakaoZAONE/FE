@@ -14,7 +14,7 @@ import 'ui_kit.dart';
 /// Figma `header` 컴포넌트 (최종 1.1 main 775:1124) — 모든 페이지 공통
 ///
 /// 데스크톱: 높이 110, 좌우 60, 하단 보더 gray/400.
-///   [로고] 80 [샘플 체험하기 · 내 소재 탐색하기 · 이용 안내] ······ [Log in]
+///   [로고] 80 [샘플로 탐색하기 · 내 소재로 탐색하기 · 이용 안내] ······ [Log in]
 /// 1200 미만: 메뉴를 로고 줄 아래 한 줄로 내린다 (모바일 Figma 없음, docs/FIGMA.md).
 class AppHeader extends StatelessWidget {
   const AppHeader({super.key});
@@ -188,8 +188,8 @@ class _NavLinks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(String, String)>[
-      ('샘플 체험하기', AppRoutes.samples),
-      ('내 소재 탐색하기', AppRoutes.register),
+      ('샘플로 탐색하기', AppRoutes.samples),
+      ('내 소재로 탐색하기', AppRoutes.register),
       ('이용 안내', AppRoutes.guide),
     ];
     // 메뉴 화면에 있으면 그 메뉴만 진하게(gray/800), 나머지는 gray/300 (Figma A3·A4)

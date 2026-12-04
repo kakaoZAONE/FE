@@ -17,6 +17,7 @@ void setWindow(WidgetTester tester, Size size) {
 }
 
 Widget routed(String route) => MaterialApp(
+  key: ValueKey(route),
   initialRoute: route,
   onGenerateRoute: AppRoutes.onGenerateRoute,
 );
@@ -26,16 +27,27 @@ void main() {
     ZaoneApi.instance = MockZaoneApi(delay: Duration.zero);
   });
 
-  testWidgets('헤더의 샘플 체험하기 메뉴가 샘플 화면을 연다', (tester) async {
+  testWidgets('헤더의 샘플로 탐색하기 메뉴가 샘플 화면을 연다', (tester) async {
     setWindow(tester, const Size(1440, 4000));
     await tester.pumpWidget(const MyApp());
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('샘플 체험하기').first);
+    await tester.tap(find.text('샘플로 탐색하기').first);
     await tester.pumpAndSettle();
 
     expect(find.byType(SamplePage), findsOneWidget);
     expect(find.text('종이관은 이렇게 등록했어요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('히어로의 내 소재로 탐색하기 버튼이 등록 화면을 연다', (tester) async {
+    setWindow(tester, const Size(1440, 2000));
+    await tester.pumpWidget(const MyApp());
+    await tester.tap(find.text('내 소재로 탐색하기').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RegisterPage), findsOneWidget);
+    expect(find.text('소재 사진을 올려 주세요'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

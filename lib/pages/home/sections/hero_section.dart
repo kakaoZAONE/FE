@@ -94,7 +94,7 @@ class HeroSection extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      '소재 사진을 등록하면 AI가 특징을 분석하고 원래 쓰임을 넘어서는 놀이 확장 3가지를 제안합니다.',
+                      '소재 사진과 간단한 설명을 올리면 AI가 원래 쓰임을 넘어서는 놀이 장면 3가지를 보여드려요.',
                       style: bodyStyle.copyWith(color: AppColors.gray50),
                     ),
                     const SizedBox(height: 20),
@@ -103,12 +103,12 @@ class HeroSection extends StatelessWidget {
                       runSpacing: 12,
                       children: [
                         AppButton(
-                          label: '내 소재 등록하기',
+                          label: '내 소재로 탐색하기',
                           onPressed: () =>
                               AppHeader.goTo(context, AppRoutes.register),
                         ),
                         AppButton(
-                          label: '샘플로 미리보기',
+                          label: '샘플로 탐색하기',
                           variant: AppButtonVariant.light,
                           onPressed: () =>
                               AppHeader.goTo(context, AppRoutes.samples),
