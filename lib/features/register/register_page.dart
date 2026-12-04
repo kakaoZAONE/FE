@@ -262,15 +262,15 @@ class _RegisterPageState extends State<RegisterPage> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: mobile ? 0 : 60),
             child: Responsive.of(context) == ScreenSize.desktop
-                ? IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: drop),
-                        const SizedBox(width: 40),
-                        Expanded(child: slots),
-                      ],
-                    ),
+                // IntrinsicHeight 안에 LayoutBuilder(_PhotoSlots)가 있으면 레이아웃 오류로
+                // 데스크톱 폭에서 화면이 안 그려졌다 → 두 상자 모두 최소 높이 400으로 맞춘다.
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: drop),
+                      const SizedBox(width: 40),
+                      Expanded(child: slots),
+                    ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -560,7 +560,13 @@ class _Thumb extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.memory(photo.bytes, fit: BoxFit.cover),
+        // 원본(최대 10MB)을 그대로 디코딩하지 않고 썸네일 크기로 줄여서 그린다.
+        Image.memory(
+          photo.bytes,
+          fit: BoxFit.cover,
+          cacheWidth: 400,
+          gaplessPlayback: true,
+        ),
         Positioned(
           right: 6,
           top: 6,

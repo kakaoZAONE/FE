@@ -43,8 +43,13 @@ String? _imageSrc({String? url, String? asset, PickedImage? picked}) {
     return 'data:${picked.mimeType.isEmpty ? 'image/jpeg' : picked.mimeType};'
         'base64,${base64Encode(picked.bytes)}';
   }
-  if (url != null && url.isNotEmpty) return url;
-  if (asset != null) return Uri.base.resolve('assets/$asset').toString();
+  // 리포트는 blob: 새 창에서 열리므로 상대 주소가 풀리지 않는다 → 전부 절대 주소로.
+  // (경로 URL 전략이라 Uri.base가 /samples/1 같은 주소여서 'assets/..'도 틀어졌었다)
+  final origin = Uri.base.origin;
+  if (url != null && url.isNotEmpty) {
+    return Uri.parse('$origin/').resolve(url).toString();
+  }
+  if (asset != null) return '$origin/assets/$asset';
   return null;
 }
 
@@ -90,7 +95,7 @@ String buildReportHtml(ReportData d) {
 <title>${_esc(d.fileName)}</title>
 <style>
 @page { size: A4; margin: 16mm; }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #1A1E22; margin: 0; }
 .page { page-break-after: always; min-height: 262mm; position: relative; padding-bottom: 14mm; }
 .page:last-child { page-break-after: auto; }
@@ -163,7 +168,20 @@ td { padding: 7px 0; border-bottom: 1px solid #E9ECEF; }
   </ul>
   <div class="foot"><span>${_esc(footer)}</span><span>3 / 3</span></div>
 </section>
-<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 400); });</script>
+<script>
+window.addEventListener('load', function () {
+  // 이미지가 모두 받아진 뒤에 인쇄 창을 연다 (늦게 오는 이미지는 최대 8초까지 기다림)
+  var imgs = Array.prototype.slice.call(document.images);
+  var waits = imgs.map(function (img) {
+    if (img.complete) return Promise.resolve();
+    return new Promise(function (r) { img.onload = r; img.onerror = r; });
+  });
+  var timeout = new Promise(function (r) { setTimeout(r, 8000); });
+  Promise.race([Promise.all(waits), timeout]).then(function () {
+    setTimeout(function () { window.print(); }, 300);
+  });
+});
+</script>
 </body></html>''';
 }
 

@@ -6,6 +6,7 @@ import '../../../theme/app_text_styles.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_header.dart';
 import '../../../widgets/design_width.dart';
+import '../../../widgets/fade_slideshow.dart';
 import '../../../widgets/responsive.dart';
 import '../home_assets.dart';
 
@@ -50,13 +51,9 @@ class HeroSection extends StatelessWidget {
     // 높이는 최소값(데스크톱 680). 글자가 길어 넘치면 그만큼 늘어나고, 글자는 아래에 붙는다.
     return Stack(
       children: [
-        // Figma 최종: 정지 이미지 1장
-        Positioned.fill(
-          child: Image.asset(
-            HomeAssets.hero,
-            fit: BoxFit.cover,
-            alignment: Alignment.center,
-          ),
+        // 원본 + AI 시안 3장을 5초마다 페이드로 바꿔 보여준다.
+        const Positioned.fill(
+          child: FadeSlideshow(images: HomeAssets.heroSlides),
         ),
         const Positioned.fill(
           child: DecoratedBox(
