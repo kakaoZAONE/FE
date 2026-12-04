@@ -158,6 +158,17 @@ class _RegisterPageState extends State<RegisterPage> {
       SessionCache.putExploration(e);
       if (!mounted) return;
       setState(() => _exploration = e);
+      // AI generation takes several minutes; creation returns the persisted PROCESSING result first.
+      for (var attempt = 0; attempt < 180 && mounted &&
+          (e.status == 'PROCESSING' || e.status == 'PENDING'); attempt++) {
+        await Future<void>.delayed(const Duration(seconds: 4));
+        if (!mounted) return;
+        final updated = await ZaoneApi.instance.exploration(e.id);
+        SessionCache.putExploration(updated);
+        if (!mounted) return;
+        setState(() => _exploration = updated);
+        if (updated.status != 'PROCESSING' && updated.status != 'PENDING') break;
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _generateError = e.message);
@@ -340,7 +351,10 @@ class _RegisterPageState extends State<RegisterPage> {
     ];
     final String title;
     final String sub;
-    if (_generateError != null) {
+    if (e?.status == 'PROCESSING' || e?.status == 'PENDING') {
+      title = '놀이 장면을 만들고 있어요';
+      sub = 'AI가 소재를 분석하고 있어요. 완료되면 이 화면에 결과가 표시돼요.';
+    } else if (_generateError != null) {
       title = '놀이 장면을 만들지 못했어요';
       sub = _generateError!;
     } else if (e == null) {
@@ -392,7 +406,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           PlaySceneCard(
                             type: t,
                             scene: e?.scene(t),
-                            state: e == null
+                            state: e == null || e.scene(t)?.status == 'PENDING'
                                 ? SceneCardState.loading
                                 : (e.scene(t)?.isSuccess ?? false)
                                 ? SceneCardState.ready
@@ -400,6 +414,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             failMessage: e?.scene(t)?.errorMessage,
                             regenerating: _regenerating.contains(t),
                             onRegenerate: e != null &&
+                                    e.scene(t)?.status != 'PENDING' &&
                                     !(e.scene(t)?.isSuccess ?? false)
                                 ? () => _regenerate(t)
                                 : null,
