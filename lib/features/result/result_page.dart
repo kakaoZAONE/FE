@@ -33,6 +33,7 @@ class _ResultPageState extends State<ResultPage> {
   MaterialDetail? _material;
   String? _error;
   bool _saving = false;
+  bool _polling = false;
 
   /// 저장된 탐색에서 장면을 다시 만든 뒤 아직 저장하지 않았는지
   bool _dirty = false;
@@ -74,6 +75,9 @@ class _ResultPageState extends State<ResultPage> {
         _exploration = e;
         _material = m;
       });
+      if (e.status == 'PROCESSING' || e.status == 'PENDING') {
+        _pollUntilDone(e.id);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(
@@ -104,7 +108,7 @@ class _ResultPageState extends State<ResultPage> {
   String? get _saveBlockedReason {
     final e = _exploration;
     if (e == null) return null;
-    if (_regenerating.isNotEmpty || _reExploring) {
+    if (_regenerating.isNotEmpty || _reExploring || e.status == 'PROCESSING' || e.status == 'PENDING') {
       return '장면을 만드는 중에는 저장할 수 없어요';
     }
     if (!e.allSuccess) return '만들지 못한 장면을 다시 생성한 뒤 저장할 수 있어요';
@@ -191,14 +195,19 @@ class _ResultPageState extends State<ResultPage> {
         additionalPrompt: prompt,
       );
       e.replaceScene(scene);
+      SessionCache.putExploration(e);
+      if (scene.status == 'PENDING') await _pollSceneUntilDone(e.id, type);
       if (!mounted) return;
       // 저장된 탐색은 다시 저장해야 내 탐색 기록에 새 장면이 반영된다.
       if (e.saved) setState(() => _dirty = true);
       showToast(
         context,
-        e.saved
-            ? '[${type.label}] 장면을 다시 생성했어요 · 저장하기를 눌러야 기록에 반영돼요'
-            : '입력하신 정보를 바탕으로 [${type.label}] 장면을 다시 생성했어요',
+        _exploration?.scene(type)?.isSuccess == true
+            ? e.saved
+                ? '[${type.label}] 장면을 다시 생성했어요 · 저장하기를 눌러야 기록에 반영돼요'
+                : '입력하신 정보를 바탕으로 [${type.label}] 장면을 다시 생성했어요'
+            : '[${type.label}] 장면을 만들지 못했어요. 다시 시도해 주세요',
+        error: _exploration?.scene(type)?.isSuccess != true,
       );
     } on ApiException catch (_) {
       if (!mounted) return;
@@ -209,6 +218,41 @@ class _ResultPageState extends State<ResultPage> {
       );
     } finally {
       if (mounted) setState(() => _regenerating.remove(type));
+    }
+  }
+
+  Future<void> _pollUntilDone(int explorationId) async {
+    if (_polling) return;
+    _polling = true;
+    try {
+      for (var attempt = 0; attempt < 180 && mounted; attempt++) {
+        final current = _exploration;
+        if (current == null || (current.status != 'PROCESSING' && current.status != 'PENDING')) break;
+        await Future<void>.delayed(const Duration(seconds: 4));
+        if (!mounted) return;
+        final updated = await ZaoneApi.instance.exploration(explorationId);
+        SessionCache.putExploration(updated);
+        if (!mounted) return;
+        setState(() => _exploration = updated);
+        if (updated.status != 'PROCESSING' && updated.status != 'PENDING') break;
+      }
+    } on ApiException {
+      // Keep the current result visible; the user can refresh to retry polling.
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> _pollSceneUntilDone(int explorationId, SceneType type) async {
+    for (var attempt = 0; attempt < 180 && mounted; attempt++) {
+      final current = _exploration?.scene(type);
+      if (current == null || current.status != 'PENDING') return;
+      await Future<void>.delayed(const Duration(seconds: 4));
+      if (!mounted) return;
+      final updated = await ZaoneApi.instance.exploration(explorationId);
+      SessionCache.putExploration(updated);
+      if (!mounted) return;
+      setState(() => _exploration = updated);
     }
   }
 
@@ -339,13 +383,15 @@ class _ResultPageState extends State<ResultPage> {
                       PlaySceneCard(
                         type: t,
                         scene: e.scene(t),
-                        state: (e.scene(t)?.isSuccess ?? false)
+                        state: e.scene(t)?.status == 'PENDING'
+                            ? SceneCardState.loading
+                            : (e.scene(t)?.isSuccess ?? false)
                             ? SceneCardState.ready
                             : SceneCardState.failed,
                         failMessage: e.scene(t)?.errorMessage,
                         regenerating:
                             _regenerating.contains(t) || _reExploring,
-                        onRegenerate: () => _regenerate(t),
+                        onRegenerate: e.scene(t)?.status == 'PENDING' ? null : () => _regenerate(t),
                         onImageError: _refreshUrls,
                       ),
                   ],
