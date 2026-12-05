@@ -9,6 +9,7 @@ import '../../data/zaone_api.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_footer.dart';
 import '../../widgets/app_header.dart';
+import '../../widgets/generation_progress_bar.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/ui_kit.dart';
 import '../material/material_form_view.dart';
@@ -158,16 +159,17 @@ class _RegisterPageState extends State<RegisterPage> {
       SessionCache.putExploration(e);
       if (!mounted) return;
       setState(() => _exploration = e);
-      // AI generation takes several minutes; creation returns the persisted PROCESSING result first.
-      for (var attempt = 0; attempt < 180 && mounted &&
-          (e.status == 'PROCESSING' || e.status == 'PENDING'); attempt++) {
+      // Creation can return before the asynchronous AI generation finishes.
+      for (var attempt = 0; attempt < 180 && mounted; attempt++) {
+        final current = _exploration;
+        if (current == null || !current.isInProgress) break;
         await Future<void>.delayed(const Duration(seconds: 4));
         if (!mounted) return;
         final updated = await ZaoneApi.instance.exploration(e.id);
         SessionCache.putExploration(updated);
         if (!mounted) return;
         setState(() => _exploration = updated);
-        if (updated.status != 'PROCESSING' && updated.status != 'PENDING') break;
+        if (!updated.isInProgress) break;
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -187,10 +189,27 @@ class _RegisterPageState extends State<RegisterPage> {
     try {
       final scene = await ZaoneApi.instance.regenerateScene(e.id, type);
       e.replaceScene(scene);
+      SessionCache.putExploration(e);
+      if (mounted) setState(() => _exploration = e);
+      if (scene.isInProgress) await _pollSceneUntilDone(e.id, type);
     } on ApiException catch (err) {
       if (mounted) showToast(context, err.message);
     } finally {
       if (mounted) setState(() => _regenerating.remove(type));
+    }
+  }
+
+  Future<void> _pollSceneUntilDone(int explorationId, SceneType type) async {
+    for (var attempt = 0; attempt < 180 && mounted; attempt++) {
+      final current = _exploration?.scene(type);
+      if (current == null || !current.isInProgress) return;
+      await Future<void>.delayed(const Duration(seconds: 4));
+      if (!mounted) return;
+      final updated = await ZaoneApi.instance.exploration(explorationId);
+      SessionCache.putExploration(updated);
+      if (!mounted) return;
+      setState(() => _exploration = updated);
+      if (!updated.isInProgress) return;
     }
   }
 
@@ -375,6 +394,15 @@ class _RegisterPageState extends State<RegisterPage> {
           padding: _pagePad(context).copyWith(bottom: 50),
           child: FlowHeading(title: title, subtitle: sub, step: 2),
         ),
+        if (_generating || e?.isInProgress == true || _regenerating.isNotEmpty) ...[
+          PageBody(
+            maxWidth: 1200,
+            child: GenerationProgressBar(
+              message: 'AI가 소재 정보를 바탕으로 장면을 만들고 있어요. 완료되면 결과가 표시돼요.',
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
         PageBody(
           maxWidth: 1200,
           child: _generateError != null
@@ -406,7 +434,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           PlaySceneCard(
                             type: t,
                             scene: e?.scene(t),
-                            state: e == null || e.scene(t)?.status == 'PENDING'
+                            state: e == null || e.scene(t)?.isInProgress == true
                                 ? SceneCardState.loading
                                 : (e.scene(t)?.isSuccess ?? false)
                                 ? SceneCardState.ready
@@ -414,7 +442,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             failMessage: e?.scene(t)?.errorMessage,
                             regenerating: _regenerating.contains(t),
                             onRegenerate: e != null &&
-                                    e.scene(t)?.status != 'PENDING' &&
+                                    e.scene(t)?.isInProgress != true &&
                                     !(e.scene(t)?.isSuccess ?? false)
                                 ? () => _regenerate(t)
                                 : null,
