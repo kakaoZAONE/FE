@@ -8,6 +8,7 @@ import '../../data/session_cache.dart';
 import '../../data/zaone_api.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/login_dialog.dart';
+import '../../widgets/generation_progress_bar.dart';
 import '../../widgets/page_scaffold.dart';
 import '../../widgets/responsive.dart';
 import '../../widgets/ui_kit.dart';
@@ -196,10 +197,13 @@ class _ResultPageState extends State<ResultPage> {
       );
       e.replaceScene(scene);
       SessionCache.putExploration(e);
-      if (scene.status == 'PENDING') await _pollSceneUntilDone(e.id, type);
+      if (!mounted) return;
+      setState(() {
+        if (e.saved) _dirty = true;
+      });
+      if (scene.isInProgress) await _pollSceneUntilDone(e.id, type);
       if (!mounted) return;
       // 저장된 탐색은 다시 저장해야 내 탐색 기록에 새 장면이 반영된다.
-      if (e.saved) setState(() => _dirty = true);
       showToast(
         context,
         _exploration?.scene(type)?.isSuccess == true
@@ -227,14 +231,14 @@ class _ResultPageState extends State<ResultPage> {
     try {
       for (var attempt = 0; attempt < 180 && mounted; attempt++) {
         final current = _exploration;
-        if (current == null || (current.status != 'PROCESSING' && current.status != 'PENDING')) break;
+        if (current == null || !current.isInProgress) break;
         await Future<void>.delayed(const Duration(seconds: 4));
         if (!mounted) return;
         final updated = await ZaoneApi.instance.exploration(explorationId);
         SessionCache.putExploration(updated);
         if (!mounted) return;
         setState(() => _exploration = updated);
-        if (updated.status != 'PROCESSING' && updated.status != 'PENDING') break;
+        if (!updated.isInProgress) break;
       }
     } on ApiException {
       // Keep the current result visible; the user can refresh to retry polling.
@@ -246,7 +250,7 @@ class _ResultPageState extends State<ResultPage> {
   Future<void> _pollSceneUntilDone(int explorationId, SceneType type) async {
     for (var attempt = 0; attempt < 180 && mounted; attempt++) {
       final current = _exploration?.scene(type);
-      if (current == null || current.status != 'PENDING') return;
+      if (current == null || !current.isInProgress) return;
       await Future<void>.delayed(const Duration(seconds: 4));
       if (!mounted) return;
       final updated = await ZaoneApi.instance.exploration(explorationId);
@@ -377,13 +381,19 @@ class _ResultPageState extends State<ResultPage> {
               children: [
                 const _SectionTitle('놀이 장면', '탐색·변형·조합 3가지 장면'),
                 const SizedBox(height: 40),
+                if (e.isInProgress || _regenerating.isNotEmpty || _reExploring) ...[
+                  const GenerationProgressBar(
+                    message: 'AI가 장면을 생성하고 있어요. 완료되면 결과가 표시돼요.',
+                  ),
+                  const SizedBox(height: 24),
+                ],
                 SceneList(
                   children: [
                     for (final t in SceneType.values)
                       PlaySceneCard(
                         type: t,
                         scene: e.scene(t),
-                        state: e.scene(t)?.status == 'PENDING'
+                        state: e.scene(t)?.isInProgress == true
                             ? SceneCardState.loading
                             : (e.scene(t)?.isSuccess ?? false)
                             ? SceneCardState.ready
@@ -391,7 +401,7 @@ class _ResultPageState extends State<ResultPage> {
                         failMessage: e.scene(t)?.errorMessage,
                         regenerating:
                             _regenerating.contains(t) || _reExploring,
-                        onRegenerate: e.scene(t)?.status == 'PENDING' ? null : () => _regenerate(t),
+                        onRegenerate: e.scene(t)?.isInProgress == true ? null : () => _regenerate(t),
                         onImageError: _refreshUrls,
                       ),
                   ],

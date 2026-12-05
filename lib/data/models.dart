@@ -227,6 +227,8 @@ class PlayScene {
   final String? errorMessage;
   final bool retryable;
 
+  bool get isInProgress => status == 'PENDING' || status == 'PROCESSING';
+
   bool get isSuccess => status == 'SUCCESS';
 
   factory PlayScene.fromJson(Map<String, dynamic> j, {String? fallbackAsset}) {
@@ -269,6 +271,11 @@ class Exploration {
   final String status;
   bool saved;
   final List<PlayScene> scenes;
+
+  bool get isInProgress =>
+      status == 'PENDING' ||
+      status == 'PROCESSING' ||
+      scenes.any((scene) => scene.isInProgress);
 
   PlayScene? scene(SceneType type) {
     for (final s in scenes) {
