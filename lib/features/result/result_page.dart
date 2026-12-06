@@ -41,6 +41,12 @@ class _ResultPageState extends State<ResultPage> {
   bool _reExploring = false;
   final _regenerating = <SceneType>{};
 
+  // 전체 탐색 또는 개별 장면 생성이 진행 중인지 확인
+  bool get _generationInProgress =>
+      _reExploring ||
+      _regenerating.isNotEmpty ||
+      _exploration?.isInProgress == true;
+
   @override
   void initState() {
     super.initState();
@@ -155,10 +161,14 @@ class _ResultPageState extends State<ResultPage> {
   }
 
   Future<void> _reExplore() async {
-    final prompt = await showPromptDialog(context);
-    if (prompt == null || !mounted) return;
-    final e = _exploration!;
-    setState(() => _reExploring = true);
+  if (_generationInProgress || _exploration == null) return;
+
+  final prompt = await showPromptDialog(context);
+  if (prompt == null || !mounted || _generationInProgress) return;
+
+  final e = _exploration!;
+  setState(() => _reExploring = true);
+    
     try {
       final next = await ZaoneApi.instance.createExploration(
         e.materialId,
@@ -350,7 +360,7 @@ class _ResultPageState extends State<ResultPage> {
               photo: _photos.firstOrNull,
               saved: e.saved && !_dirty,
               saving: _saving,
-              reExploring: _reExploring,
+              reExploring: _generationInProgress,
               onReExplore: _reExplore,
               onPdf: _openPdf,
               onSave: (e.saved && !_dirty) || _saveBlockedReason != null
