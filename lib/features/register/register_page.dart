@@ -146,8 +146,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
     Future<void> _generate({bool resume = false}) async {
     final id = _materialId;
-    if (id == null || _generating) return;
-
+    if (id == null || _generating || _regenerating.isNotEmpty) return;
+      
     setState(() {
       _generating = true;
       _generateError = null;
@@ -206,10 +206,17 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  Future<void> _regenerate(SceneType type) async {
+    Future<void> _regenerate(SceneType type) async {
     final e = _exploration;
-    if (e == null) return;
+  
+    if (!mounted ||
+        e == null ||
+        _generating ||
+        _regenerating.isNotEmpty ||
+        e.isInProgress) return;
+  
     setState(() => _regenerating.add(type));
+    
     try {
       final scene = await ZaoneApi.instance.regenerateScene(e.id, type);
       e.replaceScene(scene);
@@ -237,9 +244,9 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  void _finish() {
+    void _finish() {
     final e = _exploration;
-    if (e == null) return;
+    if (e == null || _regenerating.isNotEmpty) return;
     Navigator.of(context).pushReplacementNamed(AppRoutes.resultPath('${e.id}'));
   }
 
@@ -468,7 +475,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             failMessage: e?.scene(t)?.errorMessage,
                             regenerating: _regenerating.contains(t),
                             onRegenerate: e != null &&
-                                    e.scene(t)?.isInProgress != true &&
+                                    !_generating &&
+                                    _regenerating.isEmpty &&
+                                    !e.isInProgress &&
                                     !(e.scene(t)?.isSuccess ?? false)
                                 ? () => _regenerate(t)
                                 : null,
@@ -479,8 +488,11 @@ class _RegisterPageState extends State<RegisterPage> {
                     if (e != null)
                       Align(
                         alignment: Alignment.centerRight,
-                        child: PillButton(label: '완료', onPressed: _finish),
-                      ),
+                        child: PillButton(
+                          label: '완료',
+                          onPressed: _regenerating.isNotEmpty ? null : _finish,
+                        ),
+                       ), 
                     const SizedBox(height: 120),
                   ],
                 ),
