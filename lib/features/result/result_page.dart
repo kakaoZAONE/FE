@@ -41,6 +41,9 @@ class _ResultPageState extends State<ResultPage> {
   bool _reExploring = false;
   final _regenerating = <SceneType>{};
 
+  // 재탐색 및 재생성 요청 중복 실행 방지
+  bool _generationActionLocked = false;
+
   // 전체 탐색 또는 개별 장면 생성이 진행 중인지 확인
   bool get _generationInProgress =>
       _reExploring ||
@@ -82,9 +85,9 @@ class _ResultPageState extends State<ResultPage> {
         _exploration = e;
         _material = m;
       });
-      if (e.status == 'PROCESSING' || e.status == 'PENDING') {
-        _pollUntilDone(e.id);
-      }
+      if (e.isInProgress) {
+  _pollUntilDone(e.id);
+}
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(
@@ -161,27 +164,42 @@ class _ResultPageState extends State<ResultPage> {
   }
 
   Future<void> _reExplore() async {
-  if (_generationInProgress || _exploration == null) return;
-
-  final prompt = await showPromptDialog(context);
-  if (prompt == null || !mounted || _generationInProgress) return;
-
-  final e = _exploration!;
-  setState(() => _reExploring = true);
-    
+    if (!mounted ||
+        _generationActionLocked ||
+        _generationInProgress ||
+        _exploration == null) return;
+  
+    // 입력창을 열기 전부터 중복 실행 차단
+    _generationActionLocked = true;
+    bool navigated = false;
+  
     try {
+      final prompt = await showPromptDialog(context);
+  
+      if (prompt == null || !mounted || _generationInProgress) return;
+  
+      final e = _exploration!;
+      setState(() => _reExploring = true);
+  
       final next = await ZaoneApi.instance.createExploration(
         e.materialId,
         additionalPrompt: prompt,
       );
+  
       SessionCache.putExploration(next);
+  
       if (!mounted) return;
+  
       showToast(context, '세 장면을 새로 만들었어요');
-      Navigator.of(
-        context,
-      ).pushReplacementNamed(AppRoutes.resultPath('${next.id}'));
+  
+      Navigator.of(context).pushReplacementNamed(
+        AppRoutes.resultPath('${next.id}'),
+      );
+  
+      navigated = true;
     } on ApiException catch (_) {
       if (!mounted) return;
+  
       showToast(
         context,
         '다시 만들지 못했어요. 잠시 후 다시 시도해 주세요',
@@ -190,50 +208,79 @@ class _ResultPageState extends State<ResultPage> {
         error: true,
       );
     } finally {
-      if (mounted) setState(() => _reExploring = false);
+      // 기존 화면에서 취소하거나 실패한 경우 잠금 해제
+      if (mounted && !navigated) {
+        setState(() {
+          _reExploring = false;
+          _generationActionLocked = false;
+        });
+      }
     }
   }
 
   Future<void> _regenerate(SceneType type) async {
+  if (!mounted ||
+      _generationActionLocked ||
+      _generationInProgress ||
+      _exploration == null) return;
+
+  _generationActionLocked = true;
+
+  try {
     final prompt = await showPromptDialog(context, scene: type);
-    if (prompt == null || !mounted) return;
+
+    if (prompt == null || !mounted || _generationInProgress) return;
+
     final e = _exploration!;
     setState(() => _regenerating.add(type));
-    try {
-      final scene = await ZaoneApi.instance.regenerateScene(
-        e.id,
-        type,
-        additionalPrompt: prompt,
-      );
-      e.replaceScene(scene);
-      SessionCache.putExploration(e);
-      if (!mounted) return;
+
+    final scene = await ZaoneApi.instance.regenerateScene(
+      e.id,
+      type,
+      additionalPrompt: prompt,
+    );
+
+    e.replaceScene(scene);
+    SessionCache.putExploration(e);
+
+    if (!mounted) return;
+
+    setState(() {
+      if (e.saved) _dirty = true;
+    });
+
+    if (scene.isInProgress) {
+      await _pollSceneUntilDone(e.id, type);
+    }
+
+    if (!mounted) return;
+
+    showToast(
+      context,
+      _exploration?.scene(type)?.isSuccess == true
+          ? e.saved
+              ? '[${type.label}] 장면을 다시 생성했어요 · 저장하기를 눌러야 기록에 반영돼요'
+              : '입력하신 정보를 바탕으로 [${type.label}] 장면을 다시 생성했어요'
+          : '[${type.label}] 장면을 만들지 못했어요. 다시 시도해 주세요',
+      error: _exploration?.scene(type)?.isSuccess != true,
+    );
+  } on ApiException catch (_) {
+    if (!mounted) return;
+
+    showToast(
+      context,
+      '이 장면만 다시 만들지 못했어요 · 잠시 후 다시 시도해 주세요',
+      error: true,
+    );
+  } finally {
+    if (mounted) {
       setState(() {
-        if (e.saved) _dirty = true;
+        _regenerating.remove(type);
+        _generationActionLocked = false;
       });
-      if (scene.isInProgress) await _pollSceneUntilDone(e.id, type);
-      if (!mounted) return;
-      // 저장된 탐색은 다시 저장해야 내 탐색 기록에 새 장면이 반영된다.
-      showToast(
-        context,
-        _exploration?.scene(type)?.isSuccess == true
-            ? e.saved
-                ? '[${type.label}] 장면을 다시 생성했어요 · 저장하기를 눌러야 기록에 반영돼요'
-                : '입력하신 정보를 바탕으로 [${type.label}] 장면을 다시 생성했어요'
-            : '[${type.label}] 장면을 만들지 못했어요. 다시 시도해 주세요',
-        error: _exploration?.scene(type)?.isSuccess != true,
-      );
-    } on ApiException catch (_) {
-      if (!mounted) return;
-      showToast(
-        context,
-        '이 장면만 다시 만들지 못했어요 · 잠시 후 다시 시도해 주세요',
-        error: true,
-      );
-    } finally {
-      if (mounted) setState(() => _regenerating.remove(type));
     }
   }
+}
 
   Future<void> _pollUntilDone(int explorationId) async {
     if (_polling) return;
@@ -417,7 +464,9 @@ class _ResultPageState extends State<ResultPage> {
                         failMessage: e.scene(t)?.errorMessage,
                         regenerating:
                             _regenerating.contains(t) || _reExploring,
-                        onRegenerate: e.scene(t)?.isInProgress == true ? null : () => _regenerate(t),
+                        onRegenerate: _generationInProgress
+                        ? null
+                        : () => _regenerate(t),
                         onImageError: _refreshUrls,
                       ),
                   ],
