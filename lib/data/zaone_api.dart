@@ -34,6 +34,7 @@ abstract class ZaoneApi {
   Future<Exploration> createExploration(
     int materialId, {
     String? additionalPrompt,
+    String? requestKey,
   });
   Future<Exploration> exploration(int explorationId, {bool latest = false});
 
@@ -232,6 +233,7 @@ class RemoteZaoneApi implements ZaoneApi {
   Future<Exploration> createExploration(
     int materialId, {
     String? additionalPrompt,
+    String? requestKey,
   }) async {
     final prompt = additionalPrompt?.trim();
     final j = await _client.post(
@@ -240,7 +242,7 @@ class RemoteZaoneApi implements ZaoneApi {
         'externalAiConsent': true,
         if (prompt != null && prompt.isNotEmpty) 'additionalPrompt': prompt,
       },
-      headers: {'Idempotency-Key': _key()},
+      headers: {'Idempotency-Key': requestKey ?? _key()},
     );
     return Exploration.fromJson(_map(j));
   }
@@ -489,6 +491,7 @@ class MockZaoneApi implements ZaoneApi {
   Future<Exploration> createExploration(
     int materialId, {
     String? additionalPrompt,
+    String? requestKey,
   }) async {
     if (!_materials.containsKey(materialId)) throw _notFound();
     await _wait(3);
