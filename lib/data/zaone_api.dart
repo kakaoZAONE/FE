@@ -35,7 +35,7 @@ abstract class ZaoneApi {
     int materialId, {
     String? additionalPrompt,
   });
-  Future<Exploration> exploration(int explorationId);
+  Future<Exploration> exploration(int explorationId, {bool latest = false});
 
   /// 장면 하나 다시 만들기. 실패하면 [ApiException]을 던진다.
   Future<PlayScene> regenerateScene(
@@ -246,9 +246,12 @@ class RemoteZaoneApi implements ZaoneApi {
   }
 
   @override
-  Future<Exploration> exploration(int explorationId) async =>
+  Future<Exploration> exploration(int explorationId, {bool latest = false}) async =>
       Exploration.fromJson(
-        _map(await _client.get('/api/v1/explorations/$explorationId')),
+        _map(await _client.get(
+          '/api/v1/explorations/$explorationId',
+          query: latest ? {'latest': 'true'} : null,
+        )),
       );
 
   @override
@@ -511,7 +514,7 @@ class MockZaoneApi implements ZaoneApi {
   }
 
   @override
-  Future<Exploration> exploration(int explorationId) async {
+  Future<Exploration> exploration(int explorationId, {bool latest = false}) async {
     final e = _explorations[explorationId];
     if (e == null) throw _notFound();
     return e;
