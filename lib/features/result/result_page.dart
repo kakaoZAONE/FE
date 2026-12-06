@@ -234,7 +234,10 @@ class _ResultPageState extends State<ResultPage> {
         if (current == null || !current.isInProgress) break;
         await Future<void>.delayed(const Duration(seconds: 4));
         if (!mounted) return;
-        final updated = await ZaoneApi.instance.exploration(explorationId);
+        final updated = await ZaoneApi.instance.exploration(
+          explorationId,
+          latest: true,
+        );
         SessionCache.putExploration(updated);
         if (!mounted) return;
         setState(() => _exploration = updated);
@@ -253,7 +256,10 @@ class _ResultPageState extends State<ResultPage> {
       if (current == null || !current.isInProgress) return;
       await Future<void>.delayed(const Duration(seconds: 4));
       if (!mounted) return;
-      final updated = await ZaoneApi.instance.exploration(explorationId);
+      final updated = await ZaoneApi.instance.exploration(
+        explorationId,
+        latest: true,
+      );
       SessionCache.putExploration(updated);
       if (!mounted) return;
       setState(() => _exploration = updated);
