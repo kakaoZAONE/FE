@@ -47,6 +47,7 @@ class _RegisterPageState extends State<RegisterPage> {
   // 장면 생성 (B6)
   Exploration? _exploration;
   String? _generateError;
+  String? _generationRequestKey;
   bool _generating = false;
   final _regenerating = <SceneType>{};
 
@@ -143,37 +144,60 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // ------------------------------------------------------------ B6
 
-  Future<void> _generate() async {
+    Future<void> _generate({bool resume = false}) async {
     final id = _materialId;
-    if (id == null) return;
+    if (id == null || _generating) return;
+
     setState(() {
       _generating = true;
       _generateError = null;
-      _exploration = null;
+
+      // 새 탐색을 시작할 때만 새 요청 키를 생성
+      if (!resume) {
+        _exploration = null;
+        _generationRequestKey =
+            '${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(this)}';
+      }
     });
+
     try {
-      final e = await ZaoneApi.instance.createExploration(
-        id,
-        additionalPrompt: widget.additionalPrompt,
-      );
+      // 이미 탐색 결과를 받았다면 기존 ID로 상태 조회를 이어서 진행
+      final e = _exploration ??
+          await ZaoneApi.instance.createExploration(
+            id,
+            additionalPrompt: widget.additionalPrompt,
+            requestKey: _generationRequestKey,
+          );
+
       SessionCache.putExploration(e);
       if (!mounted) return;
       setState(() => _exploration = e);
-      // Creation can return before the asynchronous AI generation finishes.
+
       for (var attempt = 0; attempt < 180 && mounted; attempt++) {
         final current = _exploration;
         if (current == null || !current.isInProgress) break;
+
         await Future<void>.delayed(const Duration(seconds: 4));
         if (!mounted) return;
+
         final updated = await ZaoneApi.instance.exploration(e.id);
         SessionCache.putExploration(updated);
         if (!mounted) return;
         setState(() => _exploration = updated);
+
         if (!updated.isInProgress) break;
+      }
+
+      // 조회 대기 시간이 끝나도 같은 탐색을 다시 확인
+      if (mounted && _exploration?.isInProgress == true) {
+        setState(() {
+          _generateError = '생성에 시간이 걸리고 있어요. 상태를 다시 확인해 주세요.';
+        });
       }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _generateError = e.message);
+
       if (e.code == 'AI_DISABLED' || e.code == 'AI_SERVER_UNAVAILABLE') {
         showAiUnavailableDialog(context, e.message);
       }
@@ -418,9 +442,11 @@ class _RegisterPageState extends State<RegisterPage> {
                             ? () => Navigator.of(context).maybePop()
                             : () => setState(() => _step = _Step.info),
                       ),
-                      PillButton(
-                        label: '다시 시도',
-                        onPressed: _generating ? null : _generate,
+                        PillButton(
+                        label: _exploration == null ? '다시 시도' : '상태 다시 확인',
+                        onPressed: _generating
+                            ? null
+                            : () => _generate(resume: true),
                       ),
                     ],
                   ),
