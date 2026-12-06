@@ -31,12 +31,93 @@
 
   <title>자원도감</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Google Analytics 4: Flutter Web 경로 이동도 페이지 조회로 기록 -->
+  <script>
+    (function () {
+      var measurementId = 'G-WVH506EQCK';
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () {
+        window.dataLayer.push(arguments);
+      };
+
+      window.gtag('js', new Date());
+      window.gtag('config', measurementId, { send_page_view: false });
+
+      var gtagScript = document.createElement('script');
+      gtagScript.async = true;
+      gtagScript.src =
+        'https://www.googletagmanager.com/gtag/js?id=' + measurementId;
+      document.head.appendChild(gtagScript);
+
+      var lastTrackedPath = null;
+      var pageTitles = {
+        '/': '홈',
+        '/samples/:sampleId': '샘플 탐색',
+        '/samples/:sampleId/scenes': '샘플 놀이 장면',
+        '/guide': '이용 안내',
+        '/about': '서비스 소개',
+        '/data-policy': '개인정보 처리방침',
+        '/signup': '회원가입',
+        '/service-info': '서비스 안내',
+        '/register': '내 소재 등록',
+        '/my': '내 탐색 기록',
+        '/my/history': '내 탐색 기록',
+        '/my/history/:materialId': '탐색 기록 상세',
+        '/result/:explorationId': '탐색 결과'
+      };
+
+      function normalizePath(path) {
+        if (/^\/samples\/[^/]+\/scenes\/?$/.test(path)) {
+          return '/samples/:sampleId/scenes';
+        }
+        if (/^\/samples\/[^/]+\/?$/.test(path)) {
+          return '/samples/:sampleId';
+        }
+        if (/^\/my\/history\/[^/]+\/?$/.test(path)) {
+          return '/my/history/:materialId';
+        }
+        if (/^\/result\/[^/]+\/?$/.test(path)) {
+          return '/result/:explorationId';
+        }
+        return path.replace(/\/$/, '') || '/';
+      }
+
+      function trackPageView() {
+        var path = normalizePath(window.location.pathname);
+        if (path === lastTrackedPath) return;
+        lastTrackedPath = path;
+
+        window.gtag('event', 'page_view', {
+          page_title: pageTitles[path] || document.title,
+          page_location: window.location.origin + path,
+          page_path: path
+        });
+      }
+
+      ['pushState', 'replaceState'].forEach(function (method) {
+        var original = window.history[method];
+        window.history[method] = function () {
+          var previousUrl = window.location.href;
+          var result = original.apply(this, arguments);
+          if (window.location.href !== previousUrl) {
+            Promise.resolve().then(trackPageView);
+          }
+          return result;
+        };
+      });
+
+      window.addEventListener('popstate', trackPageView);
+      window.addEventListener('hashchange', trackPageView);
+      trackPageView();
+    })();
+  </script>
 </head>
 <body>
   <!--
     You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+    This is useful to provide custom configuration to the Flutter loader
+    or to give the user feedback during initialization process.
 
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
