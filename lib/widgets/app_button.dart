@@ -8,7 +8,7 @@ import '../theme/app_text_styles.dart';
 /// - outline : 흰 배경 + 검정 1px 테두리 (예: 헤더 Log in)
 enum AppButtonVariant { dark, light, outline }
 
-/// Figma `btn` 컴포넌트 — 높이 50, 좌우 20, radius 2
+/// Figma v4 `btn` 컴포넌트 — 높이 50, 좌우 20, 캡슐형(radius 100)
 ///
 /// [expand]가 true면 부모 너비만큼 늘어나고 글자는 가운데 정렬.
 /// [foregroundColor]로 글자색만 바꿀 수 있음 (예: 로그인 창 '나가기' 회색).
@@ -22,7 +22,7 @@ class AppButton extends StatefulWidget {
     this.onPressed,
     this.expand = false,
     this.foregroundColor,
-    this.borderRadius = 2,
+    this.borderRadius = 100,
   });
 
   final String label;

@@ -196,7 +196,10 @@ class BoxButton extends StatelessWidget {
                 Icon(icon, size: 18, color: fg),
                 const SizedBox(width: 6),
               ],
-              Text(label, style: pretendard(15, weight: FontWeight.w600, color: fg)),
+              Text(
+                label,
+                style: pretendard(15, weight: FontWeight.w600, color: fg),
+              ),
             ],
           ),
         ),
@@ -548,10 +551,10 @@ class GrayNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.gray100,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(text, style: pretendard(13, color: AppColors.gray700)),
     );
@@ -678,10 +681,7 @@ void showToast(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(
-          message,
-          style: pretendard(14, color: AppColors.screen),
-        ),
+        content: Text(message, style: pretendard(14, color: AppColors.screen)),
         backgroundColor: error ? kError : AppColors.gray900,
         behavior: SnackBarBehavior.floating,
         width: 560,

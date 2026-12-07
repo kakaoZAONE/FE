@@ -59,7 +59,7 @@ abstract final class LocalSamples {
         _scene(
           SceneType.combine,
           '벽을 따라 흐르는 구슬 길 놀이',
-          '반으로 가른 종이관을 벽에 비스듬히 이어 붙여 구슬이 굴러가는 길을 함께 설계해요.',
+          '반으로 가른 종이관을 벽에 비스듬히 이어 붙여 구슬이 굴러가는 길을 함께 만들어요.',
           HomeAssets.paperTube[3],
           features: ['길이가 다양함', '반으로 가르기 쉬움'],
           checks: ['구슬 크기(삼킴 위험) 확인'],

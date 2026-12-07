@@ -125,10 +125,10 @@ class _SignupPageState extends State<SignupPage> {
                 children: [
                   const PanelTitle('계정 만들기', center: true),
                   const SizedBox(height: 32),
-                  _field('기업명', '예) 자원', _company, SignupField.company),
+                  _field('기업명', '예) 주식회사 OO섬유', _company, SignupField.company),
                   const SizedBox(height: 16),
                   _field(
-                    '이메일',
+                    '회사 이메일',
                     'zaone@company.com',
                     _email,
                     SignupField.email,
@@ -137,7 +137,7 @@ class _SignupPageState extends State<SignupPage> {
                   const SizedBox(height: 16),
                   _field(
                     '비밀번호',
-                    '8자 이상 숫자 입력',
+                    '영문, 숫자 포함 8자 이상',
                     _password,
                     SignupField.password,
                     obscure: true,
@@ -145,7 +145,7 @@ class _SignupPageState extends State<SignupPage> {
                   const SizedBox(height: 16),
                   _field(
                     '비밀번호 확인',
-                    '8자 이상 숫자 입력',
+                    '영문, 숫자 포함 8자 이상',
                     _confirm,
                     SignupField.passwordConfirm,
                     obscure: true,
@@ -155,7 +155,7 @@ class _SignupPageState extends State<SignupPage> {
                     value: _agreed,
                     onChanged: (v) => setState(() => _agreed = v),
                     onDetail: () =>
-                        Navigator.of(context).pushNamed(AppRoutes.serviceInfo),
+                        Navigator.of(context).pushNamed(AppRoutes.guideData),
                   ),
                   if (_error?.field == SignupField.general) ...[
                     const SizedBox(height: 16),
@@ -217,14 +217,15 @@ class _AgreeRow extends StatelessWidget {
               child: Container(
                 width: 22,
                 height: 22,
+                // Figma D2: 체크 전 gray/200 바탕 + 흰 체크, 체크 후 검정 (radius 5)
                 decoration: BoxDecoration(
-                  color: value ? AppColors.gray900 : AppColors.screen,
-                  border: Border.all(color: AppColors.gray900),
-                  borderRadius: BorderRadius.circular(3),
+                  color: value ? AppColors.gray900 : AppColors.gray200,
+                  border: Border.all(
+                    color: value ? AppColors.gray900 : AppColors.gray200,
+                  ),
+                  borderRadius: BorderRadius.circular(5),
                 ),
-                child: value
-                    ? const Icon(Icons.check, size: 16, color: Colors.white)
-                    : null,
+                child: const Icon(Icons.check, size: 16, color: Colors.white),
               ),
             ),
           ),
@@ -237,7 +238,7 @@ class _AgreeRow extends StatelessWidget {
               GestureDetector(
                 onTap: () => onChanged(!value),
                 child: Text(
-                  '이용 안내와 AI · 데이터 처리 방식에 동의합니다 (필수)',
+                  '이용 안내와 AI·데이터 처리 방식에 동의합니다 (필수)',
                   style: AppTextStyles.body13.copyWith(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,

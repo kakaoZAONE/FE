@@ -4,7 +4,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../widgets/notch_clipper.dart';
 import '../../../widgets/responsive.dart';
-import '../../../widgets/sized_asset_image.dart';
 import '../home_assets.dart';
 import 'section_heading.dart';
 
@@ -37,14 +36,15 @@ class ProcessSection extends StatelessWidget {
       '01',
       '사진 한 장과 짧은 설명이면 충분해요',
       '사진과 소재 설명만 있으면 시작할 수 있어요.\n크기나 재질은 아는 만큼만 적어 주세요.',
-      SizedAssetImage(HomeAssets.processCard),
+      // SizedAssetImage(LayoutBuilder)를 여기서 쓰면 카드 사진이 안 그려졌다 → 일반 이미지
+      Image.asset(HomeAssets.processCard, fit: BoxFit.cover),
       _darkShade,
     ),
     (
       '02',
       '더욱 확장된 놀이 장면 제안',
       '탐색·변형·조합 세 방향의 놀이 확장을\n기업만의 자료로 받아보고 PDF로 저장할 수 있어요',
-      SizedAssetImage(HomeAssets.paperTube[2]),
+      Image.asset(HomeAssets.paperTube[2], fit: BoxFit.cover),
       _darkShade,
     ),
     (
@@ -65,7 +65,7 @@ class ProcessSection extends StatelessWidget {
       children: [
         const SectionHeading(
           eyebrow: '자원도감은 어떤 서비스인가요?',
-          title: '자원도감은 이렇게 진행해요',
+          title: '자원도감은 이렇게 진행돼요',
         ),
         SizedBox(
           height: Responsive.value<double>(context, desktop: 40, mobile: 24),

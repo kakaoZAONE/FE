@@ -16,14 +16,14 @@ class SceneSection extends StatelessWidget {
     (
       HomeAssets.sceneExplore,
       '탐색',
-      '원단을 감던 심을 이어 소리를 전하는 통로로 세워요.\n양 끝에서 말하고 들어 봐요.',
+      '원단을 감던 심을 이어 소리를 전하는 통로로 써요.\n양 끝에서 말하고 들어 봐요.',
     ),
     (
       HomeAssets.sceneTransform,
       '변형',
-      '심을 짧게 잘라 빛 테이블 위에 늘어놓아요.\n겹치는 원과 그림자를 관찰해요.',
+      '심을 짧게 잘라 빛 테이블 위에 늘어놓아요. 겹치는 원과 그림자를 관찰해요.',
     ),
-    (HomeAssets.sceneCombine, '조합', '반으로 자른 심을 벽에 이어 붙여\n구슬이 굴러가는 길을 만들어요.'),
+    (HomeAssets.sceneCombine, '조합', '반으로 가른 심을 벽에 이어 붙여 구슬이 굴러가는 길을 만들어요.'),
   ];
 
   @override

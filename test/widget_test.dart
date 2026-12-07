@@ -7,6 +7,7 @@ import 'package:kakaozaone_fe/data/zaone_api.dart';
 import 'package:kakaozaone_fe/features/auth/auth_state.dart';
 import 'package:kakaozaone_fe/features/history/history_page.dart';
 import 'package:kakaozaone_fe/features/register/register_page.dart';
+import 'package:kakaozaone_fe/features/result/result_page.dart';
 import 'package:kakaozaone_fe/features/sample/sample_page.dart';
 import 'package:kakaozaone_fe/main.dart';
 import 'package:kakaozaone_fe/pages/home/home_page.dart';
@@ -182,6 +183,27 @@ void main() {
     );
     expect(save.onPressed, isNull);
     expect(find.text('만들지 못한 장면을 다시 생성한 뒤 저장할 수 있어요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('놀이 장면 3개가 다 만들어지면 바로 결과 화면(C1)으로 넘어간다', (tester) async {
+    setWindow(tester, const Size(1440, 4000));
+    final api = ZaoneApi.instance;
+    final materialId = (await tester.runAsync(
+      () => api.registerMaterial(
+        const [],
+        MaterialForm(name: '종이관', previousUse: '원단 심'),
+      ),
+    ))!;
+
+    await tester.pumpWidget(
+      routed(AppRoutes.registerWithMaterial(materialId)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ResultPage), findsOneWidget);
+    expect(find.byType(RegisterPage), findsNothing);
+    expect(find.text('놀이 장면 3가지를 완성했어요!'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

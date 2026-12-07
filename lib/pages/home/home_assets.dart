@@ -14,6 +14,9 @@ abstract final class HomeAssets {
   ];
   static const processCard = '$_dir/process_card.png';
 
+  /// B1 '예시보기' — 소재 예시 사진 (Figma 1449:7803)
+  static const photoExample = '$_dir/photo_example.png';
+
   // 소재별 결과 카드: [메인, 썸네일1, 썸네일2, 썸네일3]
   static const paperTube = [
     '$_dir/sample_paper_tube_main.png',

@@ -94,7 +94,7 @@ class AppFooter extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          '자원(ZAONE) × Re:play· 카카오임팩트 Tech for Impact',
+          '자원(ZAONE) × 서울여자대학교 RE:PLAY · 카카오임팩트 Tech for Impact',
           style: _base.copyWith(
             fontSize: 13,
             height: 1.5,
@@ -110,15 +110,17 @@ class AppFooter extends StatelessWidget {
     return Column(
       crossAxisAlignment: align,
       children: [
+        // Figma: '이용약관 · 개인정보처리방침 · 자원 공식 문의' 한 줄
         Wrap(
-          spacing: 12,
           runSpacing: 4,
           children: [
             // TODO: 이용약관·개인정보처리방침 문서 확정 후 연결 (docs/REQUIREMENTS.md)
             _FooterLink(label: '이용약관', style: _base),
+            _FooterLink(label: ' · ', style: _base),
             _FooterLink(label: '개인정보처리방침', style: _base),
+            _FooterLink(label: ' · ', style: _base),
             _FooterLink(
-              label: '자원랩 공식 문의',
+              label: '자원 공식 문의',
               style: _base,
               onTap: () => ExternalLinks.open(ExternalLinks.zaoneContact),
             ),

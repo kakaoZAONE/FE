@@ -18,7 +18,7 @@ class SampleSection extends StatelessWidget {
 
   static const _samples = [
     // 순서는 샘플 결과 페이지의 소재 순서와 같다 (카드 → 해당 상세)
-    (HomeAssets.paperTube, '종이관', '섬유 제조 · 원단 심'),
+    (HomeAssets.paperTube, '종이관', '섬유 제조사 · 원단을 감는 데 쓰고 남은 지관'),
     (HomeAssets.zipper, '지퍼 자투리', '의류 봉제 공정'),
     (HomeAssets.bottleCap, '플라스틱 병뚜껑', '사출 공정 불량품'),
     (HomeAssets.cushion, '포장 완충재', '가전제품 포장'),
@@ -143,11 +143,7 @@ class _SampleCardState extends State<SampleCard> {
               const SizedBox(height: 10),
               Text(widget.source, style: AppTextStyles.title16),
               const SizedBox(height: 20),
-              AppButton(
-                label: '결과 보기',
-                expand: true,
-                onPressed: widget.onTap,
-              ),
+              AppButton(label: '결과 보기', expand: true, onPressed: widget.onTap),
             ],
           ),
         ),

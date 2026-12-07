@@ -4,6 +4,7 @@ import '../../app/app_routes.dart';
 import '../../core/api/api_client.dart';
 import '../../core/image_pick/picked_image.dart';
 import '../../data/local_samples.dart';
+import '../../pages/home/home_assets.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/ui_kit.dart';
 import '../material/material_form_view.dart';
@@ -40,9 +41,7 @@ class _ConsentDialogState extends State<_ConsentDialog> {
             width: 88,
             child: Text(k, style: pretendard(14, color: AppColors.gray500)),
           ),
-          Expanded(
-            child: Text(v, style: pretendard(14, height: 1.5)),
-          ),
+          Expanded(child: Text(v, style: pretendard(14, height: 1.5))),
         ],
       ),
     );
@@ -61,9 +60,11 @@ class _ConsentDialogState extends State<_ConsentDialog> {
             child: Column(
               children: [
                 row('전송 항목', '소재 사진, 입력한 소재 정보'),
-                row('이용 목적', '놀이 장면 글·이미지 생성'),
-                row('보관 기간', '서비스 개선을 위해 자원도감 서버에 보관돼요'),
-                row('주의', '얼굴, 연락처, 회사 내부 문서처럼 민감한 정보가 담긴 사진은 올리지 말아 주세요'),
+                row('보관 기간', '서비스 개선을 위해 90일간 서버에 보관돼요'),
+                row(
+                  '주의',
+                  '얼굴·연락처 같은 개인정보, 회사 로고·내부 문서처럼\n민감한 정보가 담긴 사진은 올리지 말아 주세요',
+                ),
               ],
             ),
           ),
@@ -77,14 +78,19 @@ class _ConsentDialogState extends State<_ConsentDialog> {
                   Container(
                     width: 20,
                     height: 20,
+                    // Figma B3: 체크 전 gray/200 바탕 + 흰 체크, 체크 후 검정
                     decoration: BoxDecoration(
-                      color: _agreed ? AppColors.gray900 : AppColors.screen,
-                      border: Border.all(color: AppColors.gray900),
-                      borderRadius: BorderRadius.circular(4),
+                      color: _agreed ? AppColors.gray900 : AppColors.gray200,
+                      border: Border.all(
+                        color: _agreed ? AppColors.gray900 : AppColors.gray200,
+                      ),
+                      borderRadius: BorderRadius.circular(5),
                     ),
-                    child: _agreed
-                        ? const Icon(Icons.check, size: 14, color: Colors.white)
-                        : null,
+                    child: const Icon(
+                      Icons.check,
+                      size: 14,
+                      color: Colors.white,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -102,8 +108,9 @@ class _ConsentDialogState extends State<_ConsentDialog> {
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
               child: GestureDetector(
+                // Figma v4 메모: '자세한 내용'은 이용 안내의 데이터 처리 안내 섹션으로
                 onTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.dataPolicy),
+                    Navigator.of(context).pushNamed(AppRoutes.guideData),
                 child: Text(
                   '자세한 내용은 개인정보처리방침에서 확인할 수 있습니다.',
                   style: pretendard(
@@ -293,7 +300,8 @@ class _AnalysisDialogState extends State<_AnalysisDialog>
               cancelLabel: '이전',
               confirmLabel: '완료',
               mutedCancel: true,
-              onCancel: () => Navigator.of(context).pop(AnalysisOutcome.stopped),
+              onCancel: () =>
+                  Navigator.of(context).pop(AnalysisOutcome.stopped),
               onConfirm: () => Navigator.of(context).pop(AnalysisOutcome.done),
             )
           else
@@ -301,7 +309,8 @@ class _AnalysisDialogState extends State<_AnalysisDialog>
               label: '중단하기',
               variant: PillVariant.muted,
               expand: true,
-              onPressed: () => Navigator.of(context).pop(AnalysisOutcome.stopped),
+              onPressed: () =>
+                  Navigator.of(context).pop(AnalysisOutcome.stopped),
             ),
         ],
       ),
@@ -352,7 +361,9 @@ class _StageRow extends StatelessWidget {
             state == _Stage.active ? '$label · 진행 중' : label,
             style: pretendard(
               14,
-              color: state == _Stage.idle ? AppColors.gray500 : AppColors.gray900,
+              color: state == _Stage.idle
+                  ? AppColors.gray500
+                  : AppColors.gray900,
             ),
           ),
         ],
@@ -364,70 +375,86 @@ class _StageRow extends StatelessWidget {
 // ------------------------------------------------------------ B0
 
 /// Figma `B0 AI 이용 불가 안내`
-Future<void> showAiUnavailableDialog(BuildContext context, String message) =>
-    showDialog<void>(
-      context: context,
-      barrierColor: kDim,
-      builder: (dialogContext) => PanelDialog(
-        width: 460,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PanelTitle(
-              '내 소재 탐색은 잠시 이용할 수 없어요',
-              subtitle: message,
-              center: true,
-            ),
-            const SizedBox(height: 28),
-            PanelActions(
-              cancelLabel: '닫기',
-              confirmLabel: '샘플 체험하기',
-              mutedCancel: true,
-              onConfirm: () {
-                Navigator.of(dialogContext).pop();
-                Navigator.of(context).pushNamed(AppRoutes.samples);
-              },
-            ),
-          ],
+Future<void> showAiUnavailableDialog(BuildContext context) => showDialog<void>(
+  context: context,
+  barrierColor: kDim,
+  builder: (dialogContext) => PanelDialog(
+    width: 460,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PanelTitle(
+          '내 소재 탐색은 잠시 이용할 수 없어요',
+          subtitle: '현재 [내 소재 탐색하기] 운영이 잠시 중단되어\n지금은 샘플 결과만 볼 수 있어요',
+          center: true,
         ),
-      ),
-    );
+        const SizedBox(height: 28),
+        PanelActions(
+          cancelLabel: '확인',
+          confirmLabel: '샘플로 탐색하기',
+          mutedCancel: true,
+          onConfirm: () {
+            Navigator.of(dialogContext).pop();
+            Navigator.of(context).pushNamed(AppRoutes.samples);
+          },
+        ),
+      ],
+    ),
+  ),
+);
 
 // ------------------------------------------------------------ 예시보기
 
-/// 사진 등록 · 소재 입력의 '예시보기' — 샘플 종이관 예시
+/// 사진 등록 · 소재 입력의 '예시보기'
+///
+/// 사진: Figma v4 `B1 예시보기` — '소재 예시 이미지' · 정사각형 사진 · [확인했어요.]
+/// 소재 입력: 샘플 종이관 입력 예시
 Future<void> showExampleDialog(BuildContext context, {required bool photo}) {
   final sample = LocalSamples.all.first;
   return showDialog<void>(
     context: context,
     barrierColor: kDim,
     builder: (dialogContext) => PanelDialog(
-      width: photo ? 620 : 900,
+      width: photo ? 520 : 900,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PanelTitle(
-            photo ? '이런 사진이 좋아요' : '${sample.name} 입력 예시',
-            subtitle: photo
-                ? '소재 전체 모양이 잘 보이고, 배경이 단순한 사진을 올려 주세요.'
-                : '소재 등록이 막막하다면 아래 작성한 예시를 참고해 보세요!',
-          ),
-          const SizedBox(height: 16),
-          if (photo)
-            AspectRatio(
-              aspectRatio: 1200 / 524,
-              child: Image.asset(sample.coverAsset, fit: BoxFit.cover),
-            )
-          else
-            MaterialFormView(form: sample.form, singleColumn: true),
-          const SizedBox(height: 24),
-          Align(
-            alignment: Alignment.centerRight,
-            child: PillButton(
-              label: '닫기',
+          if (photo) ...[
+            const PanelTitle('소재 예시 이미지'),
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F8FA),
+                border: Border.all(color: AppColors.gray200),
+                borderRadius: BorderRadius.circular(2),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Image.asset(HomeAssets.photoExample, fit: BoxFit.cover),
+              ),
+            ),
+            const SizedBox(height: 24),
+            PillButton(
+              label: '확인했어요.',
+              expand: true,
               onPressed: () => Navigator.of(dialogContext).pop(),
             ),
-          ),
+          ] else ...[
+            PanelTitle(
+              '${sample.name} 입력 예시',
+              subtitle: '소재 등록이 막막하다면 아래 작성한 예시를 참고해 보세요!',
+            ),
+            const SizedBox(height: 16),
+            MaterialFormView(form: sample.form, singleColumn: true),
+            const SizedBox(height: 24),
+            Align(
+              alignment: Alignment.centerRight,
+              child: PillButton(
+                label: '닫기',
+                onPressed: () => Navigator.of(dialogContext).pop(),
+              ),
+            ),
+          ],
         ],
       ),
     ),

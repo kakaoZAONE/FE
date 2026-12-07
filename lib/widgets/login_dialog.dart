@@ -84,7 +84,7 @@ class _LoginDialogState extends State<_LoginDialog> {
           const SizedBox(height: 16),
           LabeledInput(
             label: '비밀번호',
-            hint: '8자 이상 숫자 입력',
+            hint: '영문, 숫자 포함 8자 이상',
             controller: _password,
             obscure: true,
             error: hasError,
@@ -96,10 +96,7 @@ class _LoginDialogState extends State<_LoginDialog> {
             child: hasError
                 ? Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: Text(
-                      _error!,
-                      style: pretendard(13, color: kError),
-                    ),
+                    child: Text(_error!, style: pretendard(13, color: kError)),
                   )
                 : null,
           ),

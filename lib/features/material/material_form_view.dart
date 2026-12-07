@@ -16,6 +16,7 @@ class MaterialFormView extends StatefulWidget {
     this.categories = MaterialCategories.fallback,
     this.editable = false,
     this.singleColumn = false,
+    this.showHints = true,
     this.onChanged,
   });
 
@@ -25,6 +26,9 @@ class MaterialFormView extends StatefulWidget {
 
   /// 한 줄로 쌓기 (샘플 예시 카드)
   final bool singleColumn;
+
+  /// 라벨 밑 '*복수 선택 가능' 같은 안내 (샘플 예시 표는 숨김)
+  final bool showHints;
   final VoidCallback? onChanged;
 
   @override
@@ -263,7 +267,7 @@ class _MaterialFormViewState extends State<MaterialFormView> {
       ),
       _Row(
         label: '재질',
-        multi: true,
+        multi: widget.showHints,
         child: _chips(
           f.materialTypes,
           c.materialTypes,
@@ -273,7 +277,7 @@ class _MaterialFormViewState extends State<MaterialFormView> {
       ),
       _Row(
         label: '형태',
-        multi: true,
+        multi: widget.showHints,
         child: _chips(
           f.shapes,
           c.shapes,
@@ -290,7 +294,7 @@ class _MaterialFormViewState extends State<MaterialFormView> {
       _Row(label: '색상', child: _text('color', '예) 갈색')),
       _Row(
         label: '물성 및 특징',
-        multi: true,
+        multi: widget.showHints,
         child: _chips(
           f.features,
           c.features,

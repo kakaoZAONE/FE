@@ -144,10 +144,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
   // ------------------------------------------------------------ B6
 
-    Future<void> _generate({bool resume = false}) async {
+  Future<void> _generate({bool resume = false}) async {
     final id = _materialId;
     if (id == null || _generating || _regenerating.isNotEmpty) return;
-      
+
     setState(() {
       _generating = true;
       _generateError = null;
@@ -162,7 +162,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
     try {
       // 이미 탐색 결과를 받았다면 기존 ID로 상태 조회를 이어서 진행
-      final e = _exploration ??
+      final e =
+          _exploration ??
           await ZaoneApi.instance.createExploration(
             id,
             additionalPrompt: widget.additionalPrompt,
@@ -199,24 +200,28 @@ class _RegisterPageState extends State<RegisterPage> {
       setState(() => _generateError = e.message);
 
       if (e.code == 'AI_DISABLED' || e.code == 'AI_SERVER_UNAVAILABLE') {
-        showAiUnavailableDialog(context, e.message);
+        showAiUnavailableDialog(context);
       }
     } finally {
-      if (mounted) setState(() => _generating = false);
+      if (mounted) {
+        setState(() => _generating = false);
+        _goToResultIfComplete();
+      }
     }
   }
 
-    Future<void> _regenerate(SceneType type) async {
+  Future<void> _regenerate(SceneType type) async {
     final e = _exploration;
-  
+
     if (!mounted ||
         e == null ||
         _generating ||
         _regenerating.isNotEmpty ||
-        e.isInProgress) return;
-  
+        e.isInProgress)
+      return;
+
     setState(() => _regenerating.add(type));
-    
+
     try {
       final scene = await ZaoneApi.instance.regenerateScene(e.id, type);
       e.replaceScene(scene);
@@ -226,7 +231,10 @@ class _RegisterPageState extends State<RegisterPage> {
     } on ApiException catch (err) {
       if (mounted) showToast(context, err.message);
     } finally {
-      if (mounted) setState(() => _regenerating.remove(type));
+      if (mounted) {
+        setState(() => _regenerating.remove(type));
+        _goToResultIfComplete();
+      }
     }
   }
 
@@ -244,9 +252,20 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-    void _finish() {
+  /// 세 장면이 모두 만들어지면 바로 C1 결과 화면으로 넘어간다.
+  /// (Figma v4에는 'B6 생성 중' · 'B6-e 일부 실패'만 있고 완료 화면은 없다.
+  ///  일부 실패면 B6-e에 머물러 다시 시도하고, 다 채워지면 그때 넘어간다.)
+  void _goToResultIfComplete() {
     final e = _exploration;
-    if (e == null || _regenerating.isNotEmpty) return;
+    if (!mounted ||
+        e == null ||
+        _generating ||
+        _regenerating.isNotEmpty ||
+        _generateError != null ||
+        e.isInProgress ||
+        !e.allSuccess) {
+      return;
+    }
     Navigator.of(context).pushReplacementNamed(AppRoutes.resultPath('${e.id}'));
   }
 
@@ -301,7 +320,11 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget _photoStep() {
     final mobile = Responsive.of(context) == ScreenSize.mobile;
     final drop = _DropZone(onPick: _photos.length >= 5 ? null : _pick);
-    final slots = _PhotoSlots(photos: _photos, onRemove: _removePhoto);
+    final slots = _PhotoSlots(
+      photos: _photos,
+      onRemove: _removePhoto,
+      onAdd: _photos.length >= 5 ? null : _pick,
+    );
     return PageBody(
       padding: _pagePad(context),
       child: Column(
@@ -407,15 +430,13 @@ class _RegisterPageState extends State<RegisterPage> {
     } else if (_generateError != null) {
       title = '놀이 장면을 만들지 못했어요';
       sub = _generateError!;
-    } else if (e == null) {
-      title = '놀이 장면을 만들고 있어요';
-      sub = '탐색·변형·조합 장면을 차례로 생성 중이에요. 조금만 기다려 주세요';
-    } else if (failedTypes.isNotEmpty) {
+    } else if (e != null && failedTypes.isNotEmpty) {
       title = '${failedTypes.map((t) => t.label).join('·')} 장면을 만들지 못했어요';
       sub = '아래에서 다시 시도해 주세요.';
     } else {
-      title = '놀이 장면 3가지를 완성했어요!';
-      sub = '탐색·변형·조합 3가지 장면 생성을 완료했어요.';
+      // 생성 중 (다 만들어지면 바로 결과 화면으로 넘어가므로 완료 문구는 없다)
+      title = '놀이 장면을 만들고 있어요';
+      sub = '탐색·변형·조합 장면을 차례로 생성 중이에요. 조금만 기다려 주세요';
     }
 
     return Column(
@@ -425,7 +446,9 @@ class _RegisterPageState extends State<RegisterPage> {
           padding: _pagePad(context).copyWith(bottom: 50),
           child: FlowHeading(title: title, subtitle: sub, step: 2),
         ),
-        if (_generating || e?.isInProgress == true || _regenerating.isNotEmpty) ...[
+        if (_generating ||
+            e?.isInProgress == true ||
+            _regenerating.isNotEmpty) ...[
           PageBody(
             maxWidth: 1200,
             child: GenerationProgressBar(
@@ -449,7 +472,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             ? () => Navigator.of(context).maybePop()
                             : () => setState(() => _step = _Step.info),
                       ),
-                        PillButton(
+                      PillButton(
                         label: _exploration == null ? '다시 시도' : '상태 다시 확인',
                         onPressed: _generating
                             ? null
@@ -474,7 +497,8 @@ class _RegisterPageState extends State<RegisterPage> {
                                 : SceneCardState.failed,
                             failMessage: e?.scene(t)?.errorMessage,
                             regenerating: _regenerating.contains(t),
-                            onRegenerate: e != null &&
+                            onRegenerate:
+                                e != null &&
                                     !_generating &&
                                     _regenerating.isEmpty &&
                                     !e.isInProgress &&
@@ -484,15 +508,6 @@ class _RegisterPageState extends State<RegisterPage> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 40),
-                    if (e != null)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: PillButton(
-                          label: '완료',
-                          onPressed: _regenerating.isNotEmpty ? null : _finish,
-                        ),
-                       ), 
                     const SizedBox(height: 120),
                   ],
                 ),
@@ -564,10 +579,13 @@ class _DropZone extends StatelessWidget {
 
 /// 사진 칸 5개 + 개수 (n/5)
 class _PhotoSlots extends StatelessWidget {
-  const _PhotoSlots({required this.photos, required this.onRemove});
+  const _PhotoSlots({required this.photos, required this.onRemove, this.onAdd});
 
   final List<PickedImage> photos;
   final ValueChanged<PickedImage> onRemove;
+
+  /// 빈 칸을 누르면 파일 선택
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -580,7 +598,9 @@ class _PhotoSlots extends StatelessWidget {
           children: [
             LayoutBuilder(
               builder: (context, c) {
-                final size = ((c.maxWidth - 2 * 20) / 3).clamp(60.0, 170.0).toDouble();
+                final size = ((c.maxWidth - 2 * 20) / 3)
+                    .clamp(60.0, 170.0)
+                    .toDouble();
                 return Wrap(
                   spacing: 20,
                   runSpacing: 20,
@@ -594,10 +614,22 @@ class _PhotoSlots extends StatelessWidget {
                                 photo: photos[i],
                                 onRemove: () => onRemove(photos[i]),
                               )
-                            : Container(
-                                decoration: BoxDecoration(
-                                  color: AppColors.gray50,
-                                  border: Border.all(color: AppColors.gray100),
+                            // Figma B1: 빈 칸 #F7F8FA · 테두리 gray/200
+                            : MouseRegion(
+                                cursor: onAdd != null
+                                    ? SystemMouseCursors.click
+                                    : MouseCursor.defer,
+                                child: GestureDetector(
+                                  onTap: onAdd,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF7F8FA),
+                                      border: Border.all(
+                                        color: AppColors.gray200,
+                                      ),
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
                                 ),
                               ),
                       ),
@@ -680,7 +712,7 @@ class _DashedRect extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.gray300
+      ..color = AppColors.gray200
       ..strokeWidth = 1;
     const dash = 4.0;
     const gap = 4.0;

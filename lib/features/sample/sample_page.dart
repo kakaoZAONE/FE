@@ -15,7 +15,11 @@ import 'sample_banners.dart';
 
 /// Figma v4 `A2 샘플 소재 · 상세` ([showScenes] false) · `A3 샘플 놀이 장면` (true)
 class SamplePage extends StatefulWidget {
-  const SamplePage({super.key, required this.sampleId, this.showScenes = false});
+  const SamplePage({
+    super.key,
+    required this.sampleId,
+    this.showScenes = false,
+  });
 
   final String sampleId;
   final bool showScenes;
@@ -100,7 +104,7 @@ class _Head extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mobile = Responsive.of(context) == ScreenSize.mobile;
-    final title = showScenes ? (sample?.name ?? '') : '샘플 체험하기';
+    final title = showScenes ? (sample?.name ?? '') : '샘플로 체험하기';
     final sub = showScenes
         ? '${josa(sample?.name ?? '', '이', '가')} 탐색·변형·조합 세 가지 놀이로 바뀌는 장면이에요.'
         : '내 소재를 올리기 전에 샘플 소재 4가지로 먼저 체험해 보세요.';
@@ -109,19 +113,27 @@ class _Head extends StatelessWidget {
       children: [
         Text(
           title,
+          // Figma A2·A3: 제목 40 Bold · 부제 24 gray/600 · 간격 14
           style: pretendard(
-            mobile ? 26 : 34,
+            mobile ? 26 : 40,
             weight: FontWeight.w700,
-            letterSpacing: -0.68,
+            letterSpacing: mobile ? -0.52 : -0.8,
           ),
         ),
-        const SizedBox(height: 12),
-        Text(sub, style: pretendard(mobile ? 15 : 18, color: AppColors.gray600)),
+        const SizedBox(height: 14),
+        Text(
+          sub,
+          style: pretendard(
+            mobile ? 15 : 24,
+            color: AppColors.gray600,
+            letterSpacing: mobile ? 0 : -0.48,
+          ),
+        ),
         if (showScenes && sample != null) ...[
           const SizedBox(height: 16),
           BoxButton(
             label: 'PDF로 받기',
-            height: 36,
+            height: mobile ? 40 : 50,
             onPressed: () => showPdfDialog(
               context,
               ReportData(
@@ -145,7 +157,10 @@ class _Head extends StatelessWidget {
       child: Responsive.of(context) == ScreenSize.desktop
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Expanded(child: texts), tabs],
+              children: [
+                Expanded(child: texts),
+                tabs,
+              ],
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,7 +172,11 @@ class _Head extends StatelessWidget {
 
 /// 샘플 4종 동그라미 탭 — 고른 샘플은 테두리 + 아래 꼬리
 class SampleTabs extends StatelessWidget {
-  const SampleTabs({super.key, required this.selectedId, required this.onSelect});
+  const SampleTabs({
+    super.key,
+    required this.selectedId,
+    required this.onSelect,
+  });
 
   final String selectedId;
   final ValueChanged<String> onSelect;
@@ -250,10 +269,7 @@ class _Tab extends StatelessWidget {
               SizedBox(
                 height: 12,
                 child: selected
-                    ? CustomPaint(
-                        size: const Size(18, 10),
-                        painter: _Tail(),
-                      )
+                    ? CustomPaint(size: const Size(18, 10), painter: _Tail())
                     : null,
               ),
             ],
@@ -363,6 +379,8 @@ class _Detail extends StatelessWidget {
                     child: MaterialFormView(
                       form: sample.form,
                       singleColumn: true,
+                      // Figma A2 예시 표에는 '*복수 선택 가능'이 없다
+                      showHints: false,
                     ),
                   ),
                 ],
@@ -375,17 +393,17 @@ class _Detail extends StatelessWidget {
               runSpacing: 12,
               children: [
                 PillButton(
-                  label: '내 소재로 시작하기',
+                  label: '내 소재로 탐색하기',
                   variant: PillVariant.outline,
-                  height: mobile ? 54 : 70,
-                  fontSize: mobile ? 18 : 24,
+                  height: mobile ? 54 : 96,
+                  fontSize: mobile ? 18 : 30,
                   onPressed: () =>
                       Navigator.of(context).pushNamed(AppRoutes.register),
                 ),
                 PillButton(
                   label: '놀이 장면 보기',
-                  height: mobile ? 54 : 70,
-                  fontSize: mobile ? 18 : 24,
+                  height: mobile ? 54 : 96,
+                  fontSize: mobile ? 18 : 30,
                   onPressed: () => Navigator.of(
                     context,
                   ).pushNamed(AppRoutes.sampleScenesPath(sample.id)),
@@ -419,9 +437,7 @@ class _Scenes extends StatelessWidget {
               for (final type in SceneType.values)
                 PlaySceneCard(
                   type: type,
-                  scene: sample.scenes
-                      .where((s) => s.type == type)
-                      .firstOrNull,
+                  scene: sample.scenes.where((s) => s.type == type).firstOrNull,
                 ),
             ],
           ),
@@ -434,8 +450,8 @@ class _Scenes extends StatelessWidget {
               PillButton(
                 label: '이전',
                 variant: PillVariant.outline,
-                height: mobile ? 54 : 70,
-                fontSize: mobile ? 18 : 24,
+                height: mobile ? 54 : 96,
+                fontSize: mobile ? 18 : 30,
                 minWidth: mobile ? 0 : 170,
                 onPressed: () {
                   final nav = Navigator.of(context);
@@ -447,9 +463,9 @@ class _Scenes extends StatelessWidget {
                 },
               ),
               PillButton(
-                label: '내 소재 등록하기',
-                height: mobile ? 54 : 70,
-                fontSize: mobile ? 18 : 24,
+                label: '내 소재로 탐색하기',
+                height: mobile ? 54 : 96,
+                fontSize: mobile ? 18 : 30,
                 onPressed: () =>
                     Navigator.of(context).pushNamed(AppRoutes.register),
               ),

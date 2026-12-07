@@ -91,7 +91,7 @@ class HeroSection extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      '소재 사진과 간단한 설명을 올리면 AI가 원래 쓰임을 넘어서는 놀이 장면 3가지를 보여드려요.',
+                      '소재 사진과 간단한 설명을 올리면 AI가 원래 쓰임을 넘어서는 놀이 장면 3가지를 보여줘요.',
                       style: bodyStyle.copyWith(color: AppColors.gray50),
                     ),
                     const SizedBox(height: 20),

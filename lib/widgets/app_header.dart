@@ -196,7 +196,10 @@ class _NavLinks extends StatelessWidget {
     final current = ModalRoute.of(context)?.settings.name;
     bool matches(String route) =>
         current == route ||
-        (route == AppRoutes.samples && (current?.startsWith('/samples/') ?? false));
+        (route == AppRoutes.guide &&
+            (current?.startsWith('/guide?') ?? false)) ||
+        (route == AppRoutes.samples &&
+            (current?.startsWith('/samples/') ?? false));
     final onMenuPage = items.any((e) => matches(e.$2));
     return Row(
       mainAxisSize: MainAxisSize.min,

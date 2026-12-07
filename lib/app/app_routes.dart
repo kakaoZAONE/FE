@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../data/local_samples.dart';
-import '../features/auth/service_info_page.dart';
 import '../features/auth/signup_page.dart';
 import '../features/history/history_page.dart';
 import '../features/register/register_page.dart';
@@ -23,7 +22,12 @@ abstract final class AppRoutes {
   static const about = '/about';
   static const dataPolicy = '/data-policy';
   static const signup = '/signup';
+
+  /// 예전 '서비스 안내' 주소 — 지금은 이용 안내의 데이터 안내 섹션으로 보낸다 (Figma v4 메모)
   static const serviceInfo = '/service-info';
+
+  /// 이용 안내 · 이용 및 AI·데이터 처리 안내 섹션 (회원가입 · B3 동의의 '자세한 내용')
+  static const guideData = '$guide?section=data';
   static const register = '/register';
   static const history = '/my/history';
   static const my = '/my';
@@ -64,6 +68,11 @@ abstract final class AppRoutes {
         sampleId: id,
         showScenes: segments.length > 2 && segments[2] == 'scenes',
       );
+    } else if (path == guide || path == serviceInfo) {
+      page = GuidePage(
+        focusData:
+            path == serviceInfo || uri.queryParameters['section'] == 'data',
+      );
     } else if (path == register) {
       page = RegisterPage(
         materialId: int.tryParse(uri.queryParameters['material'] ?? ''),
@@ -71,11 +80,9 @@ abstract final class AppRoutes {
     }
 
     page ??= switch (path) {
-      guide => const GuidePage(),
       about => const AboutPage(),
       dataPolicy => const DataPolicyPage(),
       signup => const SignupPage(),
-      serviceInfo => const ServiceInfoPage(),
       history => const HistoryPage(),
       my => const HistoryPage(),
       // 알 수 없는 주소는 메인으로

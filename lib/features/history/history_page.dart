@@ -62,7 +62,10 @@ class _NeedLogin extends StatelessWidget {
             style: pretendard(20, weight: FontWeight.w700),
           ),
           const SizedBox(height: 24),
-          PillButton(label: 'Log in', onPressed: () => showLoginDialog(context)),
+          PillButton(
+            label: 'Log in',
+            onPressed: () => showLoginDialog(context),
+          ),
         ],
       ),
     );
@@ -154,8 +157,16 @@ class _HistoryPageState extends State<HistoryPage> {
             decoration: InputDecoration(
               isDense: true,
               hintText: '소재명으로 검색',
-              hintStyle: pretendard(14, weight: FontWeight.w400, color: AppColors.gray400),
-              prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.gray500),
+              hintStyle: pretendard(
+                14,
+                weight: FontWeight.w400,
+                color: AppColors.gray400,
+              ),
+              prefixIcon: const Icon(
+                Icons.search,
+                size: 18,
+                color: AppColors.gray500,
+              ),
               contentPadding: const EdgeInsets.symmetric(vertical: 12),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -197,7 +208,7 @@ class _HistoryPageState extends State<HistoryPage> {
             if (_query.isEmpty) ...[
               const SizedBox(height: 10),
               Text(
-                '결과 화면에서 저장하기를 누르면 해당 페이지에서 모아볼 수 있어요',
+                '결과 화면에서 저장하기를 누르면 이 페이지에서 모아볼 수 있어요',
                 style: pretendard(15, color: AppColors.gray500),
               ),
             ],
@@ -217,7 +228,9 @@ class _HistoryPageState extends State<HistoryPage> {
           columns: columns,
           gap: 24,
           runGap: 24,
-          children: [for (final m in items) _MaterialCard(info: m, onReturn: _load)],
+          children: [
+            for (final m in items) _MaterialCard(info: m, onReturn: _load),
+          ],
         ),
       );
     }
@@ -279,7 +292,9 @@ class _MaterialCard extends StatelessWidget {
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: () async {
-          await Navigator.of(context).pushNamed(AppRoutes.historyPath('${info.id}'));
+          await Navigator.of(
+            context,
+          ).pushNamed(AppRoutes.historyPath('${info.id}'));
           onReturn();
         },
         child: Column(
@@ -451,7 +466,10 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     final items = _items;
     if (m == null || items == null) {
       return PageScaffold(
-        body: LoadState(message: _error, onRetry: _error == null ? null : _load),
+        body: LoadState(
+          message: _error,
+          onRetry: _error == null ? null : _load,
+        ),
       );
     }
     final mobile = Responsive.of(context) == ScreenSize.mobile;
@@ -461,7 +479,10 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       children: [
         Text(k, style: pretendard(14, color: AppColors.gray500)),
         const SizedBox(height: 10),
-        Text(v.isEmpty ? '-' : v, style: pretendard(16, weight: FontWeight.w600)),
+        Text(
+          v.isEmpty ? '-' : v,
+          style: pretendard(16, weight: FontWeight.w600),
+        ),
       ],
     );
     final photo = SizedBox(
@@ -511,7 +532,11 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
           )
         : Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [photo, const SizedBox(width: 32), Expanded(child: info)],
+            children: [
+              photo,
+              const SizedBox(width: 32),
+              Expanded(child: info),
+            ],
           );
 
     return PageScaffold(
@@ -591,7 +616,10 @@ class _RunCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('탐색 ${item.sequence}', style: pretendard(18, weight: FontWeight.w700)),
+          Text(
+            '탐색 ${item.sequence}',
+            style: pretendard(18, weight: FontWeight.w700),
+          ),
           const SizedBox(height: 10),
           Text(
             formatDateTime(item.createdAt),
@@ -658,8 +686,9 @@ class _RunCard extends StatelessWidget {
         const SizedBox(width: 24),
         BoxButton(
           label: '결과 보기',
-          onPressed: () =>
-              Navigator.of(context).pushNamed(AppRoutes.resultPath('${item.id}')),
+          onPressed: () => Navigator.of(
+            context,
+          ).pushNamed(AppRoutes.resultPath('${item.id}')),
         ),
       ],
     );
